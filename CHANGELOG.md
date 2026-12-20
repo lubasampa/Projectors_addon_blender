@@ -2,7 +2,11 @@
 
 All notable changes to this modified version are documented here.
 
-## [Unreleased] - 2026-12-20
+## [Unreleased]
+
+No changes yet.
+
+## v2026.12.20 - 2026-12-20
 
 This is the first documentation and distribution update prepared for the modified version maintained
 by Luiz Fernandes, based on the repository state of `v2026.5.2`.

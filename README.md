@@ -65,11 +65,11 @@ When creating a projector (`New`), the add-on opens a setup dialog where you can
 * Activate the add-on by clicking on the checkbox.
 
 ## Releases
-* The latest release represented in this repository is `v2026.5.2`.
-* The ZIP name is generated from the manifest version: `projector-2026.5.2.zip` for this version.
-* A push to `main` alone does not create a GitHub Release. The release workflow runs for a pushed tag matching `v*`, for example `v2026.5.2`, and attaches the generated ZIP to that release.
+* The latest release represented in this repository is `v2026.12.20`.
+* The ZIP name is generated from the manifest version: `projector-2026.12.20.zip` for this version.
+* A push to `main` alone does not create a GitHub Release. The release workflow runs for a pushed tag matching `v*`, for example `v2026.12.20`, and attaches the generated ZIP to that release.
 * The source corresponding to a distributed release is available from the matching tag, for example:
-  `https://github.com/lubasampa/Projectors_addon_blender/tree/v2026.5.2`.
+  `https://github.com/lubasampa/Projectors_addon_blender/tree/v2026.12.20`.
 
 ## Credits and source
 
