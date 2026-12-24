@@ -4,6 +4,16 @@ All notable changes to this modified version are documented here.
 
 ## [Unreleased]
 
+### Automatic commit summary - 2026-12-24 - ecb30f9
+
+The following changes were merged or pushed to `main`:
+
+- Document release v2026.12.28 ([ecb30f9](https://github.com/lubasampa/Projectors_addon_blender/commit/ecb30f93edb7af3f0650ff7037ccab0e5f101dce))
+- Add Epson projector variants and aligned projection cones ([fbc44f6](https://github.com/lubasampa/Projectors_addon_blender/commit/fbc44f6b3339aab1891ad8dea1ea5af98906e020))
+- Guard main pushes to the maintainer repository ([10ca504](https://github.com/lubasampa/Projectors_addon_blender/commit/10ca50484223bcda111472eb754378baa7e9346f))
+- Document equipment catalog and onboarding ([30b59ab](https://github.com/lubasampa/Projectors_addon_blender/commit/30b59abcf73ab62d0f68eb7ed39a58969a2e5aed))
+- Add offline projector equipment catalog ([abb08e9](https://github.com/lubasampa/Projectors_addon_blender/commit/abb08e981f9c7d9144ca195be348e83bc9143165))
+- Prepare release v2026.12.20 ([3156ca2](https://github.com/lubasampa/Projectors_addon_blender/commit/3156ca2a5cebfed87a7742dd6dbdb67a430a3803))
 ## v2026.12.28
 
 - Add unmounted variants of the BrightLink EB-760Wi and EB-770Fi alongside the wall-mounted models.
