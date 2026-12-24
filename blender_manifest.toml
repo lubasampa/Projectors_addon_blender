@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "projector"
-version = "2026.12.20"
+version = "2026.12.23"
 name = "Projector"
 tagline = "Easy projector creation and modification for Blender"
 maintainer = "Luiz Fernandes"
@@ -9,10 +9,13 @@ type = "add-on"
 website = "https://github.com/lubasampa/Projectors_addon_blender"
 tags = ["Lighting", "Camera"]
 
-blender_version_min = "4.2.0"
+blender_version_min = "5.3.0"
 
 license = ["SPDX:GPL-3.0-or-later"]
 copyright = ["2024 Jonas Schell", "Luiz Fernandes (modifications and maintenance)"]
+
+[permissions]
+files = "Import and export equipment libraries and store personal body assets"
 
 [build]
 paths_exclude_pattern = [
@@ -24,12 +27,14 @@ paths_exclude_pattern = [
     ".github/",
     ".vscode/",
     "docs/",
+    "AGENTS.md",
     "Pipfile",
     "Pipfile.lock",
     "prototypes/",
     "README.md",
     "scripts/",
     "tests.py",
+    "projectors.json",
     "builds/",
     "release.sh",
 ]

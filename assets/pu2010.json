@@ -1,0 +1,359 @@
+{
+  "version": 2,
+  "source": "Epson EB-PU2010 series Specifications, 2024.10 EN Rev. 06, pp. 9-11, 27-28, 32-33, 74-75; native 16:10",
+  "models": [
+    "EB-PU2010B"
+  ],
+  "regions": {
+    "standard": [
+      [
+        0,
+        60
+      ],
+      [
+        18,
+        19
+      ],
+      [
+        18,
+        -19
+      ],
+      [
+        0,
+        -60
+      ],
+      [
+        -18,
+        -19
+      ],
+      [
+        -18,
+        19
+      ]
+    ],
+    "fixed": [
+      [
+        0,
+        0
+      ]
+    ],
+    "short": [
+      [
+        0,
+        24
+      ],
+      [
+        10,
+        0
+      ],
+      [
+        0,
+        -24
+      ],
+      [
+        -10,
+        0
+      ]
+    ],
+    "folded": [
+      [
+        0,
+        20
+      ],
+      [
+        15,
+        0
+      ],
+      [
+        15,
+        -5
+      ],
+      [
+        -15,
+        -5
+      ],
+      [
+        -15,
+        0
+      ]
+    ]
+  },
+  "lenses": {
+    "ELPLM08": {
+      "throw": [
+        1.06,
+        1.69
+      ],
+      "lumens": {
+        "EB-PU2010B": 10000
+      },
+      "region": "short",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLU02": {
+      "throw": [
+        0.64,
+        0.77
+      ],
+      "lumens": {
+        "EB-PU2010B": 9500
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLU04": {
+      "throw": [
+        0.64,
+        0.77
+      ],
+      "lumens": {
+        "EB-PU2010B": 9500
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLU03": {
+      "throw": [
+        0.48,
+        0.57
+      ],
+      "lumens": {
+        "EB-PU2010B": 8700
+      },
+      "region": "short",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLU03S": {
+      "throw": [
+        0.48,
+        0.57
+      ],
+      "lumens": {
+        "EB-PU2010B": 8700
+      },
+      "region": "short",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLW04": {
+      "throw": [
+        1.19,
+        1.62
+      ],
+      "lumens": {
+        "EB-PU2010B": 9600
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLW06": {
+      "throw": [
+        1.19,
+        1.62
+      ],
+      "lumens": {
+        "EB-PU2010B": 9600
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLW05": {
+      "throw": [
+        0.77,
+        1.07
+      ],
+      "lumens": {
+        "EB-PU2010B": 8900
+      },
+      "region": "short",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLW08": {
+      "throw": [
+        0.86,
+        1.21
+      ],
+      "lumens": {
+        "EB-PU2010B": 9500
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLM06": {
+      "throw": [
+        2.42,
+        3.71
+      ],
+      "lumens": {
+        "EB-PU2010B": 9900
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLM10": {
+      "throw": [
+        2.42,
+        3.71
+      ],
+      "lumens": {
+        "EB-PU2010B": 9900
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLM07": {
+      "throw": [
+        3.54,
+        5.41
+      ],
+      "lumens": {
+        "EB-PU2010B": 9500
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLM11": {
+      "throw": [
+        3.54,
+        5.41
+      ],
+      "lumens": {
+        "EB-PU2010B": 9500
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLM09": {
+      "throw": [
+        1.57,
+        2.56
+      ],
+      "lumens": {
+        "EB-PU2010B": 10000
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLM15": {
+      "throw": [
+        1.57,
+        2.56
+      ],
+      "lumens": {
+        "EB-PU2010B": 10000
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLS04": {
+      "throw": [
+        1.57,
+        2.56
+      ],
+      "lumens": {
+        "EB-PU2010B": 10000
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLL07": {
+      "throw": [
+        5.27,
+        7.41
+      ],
+      "lumens": {
+        "EB-PU2010B": 9500
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLL08": {
+      "throw": [
+        5.27,
+        7.41
+      ],
+      "lumens": {
+        "EB-PU2010B": 9500
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLR04": {
+      "throw": [
+        0.7,
+        0.7
+      ],
+      "lumens": {
+        "EB-PU2010B": 9100
+      },
+      "region": "fixed",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLX02": {
+      "throw": [
+        0.35,
+        0.35
+      ],
+      "lumens": {
+        "EB-PU2010B": 8400
+      },
+      "region": "folded",
+      "asset": "pu20-x02.blend",
+      "offset": 50
+    },
+    "ELPLX02S": {
+      "throw": [
+        0.35,
+        0.35
+      ],
+      "lumens": {
+        "EB-PU2010B": 8400
+      },
+      "region": "folded",
+      "asset": "pu20-x02.blend",
+      "offset": 50
+    },
+    "ELPLX02W": {
+      "throw": [
+        0.35,
+        0.35
+      ],
+      "lumens": {
+        "EB-PU2010B": 8400
+      },
+      "region": "folded",
+      "asset": "pu20-x02.blend",
+      "offset": 50
+    },
+    "ELPLX02WS": {
+      "throw": [
+        0.35,
+        0.35
+      ],
+      "lumens": {
+        "EB-PU2010B": 8400
+      },
+      "region": "folded",
+      "asset": "pu20-x02.blend",
+      "offset": 50
+    }
+  }
+}

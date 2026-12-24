@@ -1,5 +1,6 @@
 # This modified version preserves the original Projectors project and credits
 # and adds maintenance information for Luiz Fernandes.
+from . import equipment
 from .helper import get_projectors
 from .projector import RESOLUTIONS, Textures, get_projector_spot
 
@@ -39,22 +40,27 @@ class PROJECTOR_PT_projector_settings(Panel):
 
             layout.label(text='Projector Settings:')
             box = layout.box()
-            box.prop(proj_settings, 'throw_ratio')
-            box.prop(proj_settings, 'power', text='Lumens')
-            res_row = box.row()
-            res_row.prop(proj_settings, 'resolution',
-                         text='Resolution', icon='PRESET')
-            if proj_settings.projected_texture == Textures.CUSTOM_TEXTURE.value and proj_settings.use_custom_texture_res:
-                res_row.active = False
-                res_row.enabled = False
+            spec = equipment.profile(projector)
+            if spec:
+                box.label(text=f"{spec['manufacturer']} {spec['model']} / {spec['lens']}")
+                box.operator("projector.change_equipment")
+                box.label(text=f"{spec['lumens']:,.0f} lm   |   {spec['resolution']}")
+                controls = [("throw_ratio", "Throw Ratio", spec["throw"]),
+                            ("h_shift", "Horizontal Shift (%)", equipment.axis_range(spec["region"], 0, proj_settings.v_shift)),
+                            ("v_shift", "Vertical Shift (%)", equipment.axis_range(spec["region"], 1, proj_settings.h_shift))]
+                for prop, label, (low, high) in controls:
+                    row = box.row()
+                    row.enabled = high - low > 0.00001
+                    key = "slider_" + prop
+                    if key in projector and row.enabled:
+                        row.prop(projector, f'["{key}"]', text=f"{label} ({low:g} to {high:g})", slider=True)
+                    else:
+                        row.label(text=f"{label}: {getattr(proj_settings, prop):g}")
             else:
-                res_row.active = True
-                res_row.enabled = True
-            # Lens Shift
-            col = box.column(align=True)
-            col.prop(proj_settings,
-                     'h_shift', text='Horizontal Shift')
-            col.prop(proj_settings, 'v_shift', text='Vertical Shift')
+                box.label(text="Legacy projector")
+                box.operator("projector.change_equipment", text="Assign Library Equipment")
+                for prop in ("throw_ratio", "power", "resolution", "h_shift", "v_shift"):
+                    box.prop(proj_settings, prop)
             layout.prop(proj_settings,
                         'projected_texture', text='Project')
             # Pixel Grid
@@ -63,12 +69,13 @@ class PROJECTOR_PT_projector_settings(Panel):
             layout.separator()
             layout.label(text='Projector Body:')
             body_box = layout.box()
-            body_box.prop(proj_settings, 'body_type', text='Body')
-            if proj_settings.body_type == 'DEFAULT_BOX':
-                row = body_box.row(align=True)
-                row.prop(proj_settings, 'body_dimensions', text='Size')
-            body_box.prop(proj_settings, 'body_offset')
-            body_box.prop(proj_settings, 'body_rotation')
+            if not spec:
+                body_box.prop(proj_settings, 'body_type', text='Body')
+                if proj_settings.body_type == 'DEFAULT_BOX':
+                    row = body_box.row(align=True)
+                    row.prop(proj_settings, 'body_dimensions', text='Size')
+                body_box.prop(proj_settings, 'body_offset')
+                body_box.prop(proj_settings, 'body_rotation')
             body_box.prop(proj_settings, 'projection_cone_enabled')
             if proj_settings.projection_cone_enabled:
                 body_box.prop(proj_settings, 'projection_cone_length')
@@ -80,7 +87,8 @@ class PROJECTOR_PT_projector_settings(Panel):
             # Custom Texture
             if proj_settings.projected_texture == Textures.CUSTOM_TEXTURE.value:
                 box = layout.box()
-                box.prop(proj_settings, 'use_custom_texture_res')
+                if not spec:
+                    box.prop(proj_settings, 'use_custom_texture_res')
                 projector = get_projectors(context, only_selected=True)[0]
                 spot = get_projector_spot(projector)
                 if spot:
@@ -95,14 +103,18 @@ class PROJECTOR_PT_projector_settings(Panel):
             row_array.operator('projector.edit_array', text='Edit Array')
             array_box.operator('projector.make_array_independent', text='Make Independent')
 
+        if len(selected_projectors) > 1 and bpy.ops.projector.edit_array.poll():
+            layout.operator("projector.edit_array", text="Edit Array")
         layout.separator()
-        layout.label(text='Saved Models:')
-        model_box = layout.box()
-        model_box.operator('projector.save_model_from_selected', text='Save Current')
-        row_library = model_box.row(align=True)
-        row_library.operator('projector.export_saved_models', text='Export Library')
-        row_library.operator('projector.import_saved_models', text='Import Library')
-        model_box.operator('projector.reload_saved_models', text='Refresh Saved List')
+        layout.prop(context.window_manager, "projector_edit_library")
+        if context.window_manager.projector_edit_library:
+            box = layout.box()
+            box.operator("projector.edit_equipment", text="Add or Edit Combination")
+            box.operator("projector.manage_equipment")
+            row = box.row(align=True)
+            row.operator("projector.transfer_equipment",text="Export Equipment").importing = False
+            row.operator("projector.transfer_equipment",text="Import Equipment").importing = True
+            box.operator("projector.import_saved_models", text="Import Legacy Presets")
 
 
 class PROJECTOR_PT_projected_color(Panel):

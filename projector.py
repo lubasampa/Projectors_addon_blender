@@ -10,6 +10,7 @@ from bpy.app.handlers import persistent
 from bpy.types import AddonPreferences, Operator, PropertyGroup
 from mathutils import Euler, Matrix, Vector
 
+from . import equipment
 from .helper import (ADDON_ID, auto_offset,
                      get_projectors, get_projector, random_color)
 
@@ -314,7 +315,7 @@ def _make_projector_datablocks_local(projector):
         _make_node_groups_local(spot.data.node_tree if spot.data else None)
 
     body = get_projector_body(projector)
-    if body is not None:
+    if body is not None and not equipment.profile(projector):
         if body.data is not None and body.data.users > 1:
             body.data = body.data.copy()
         _make_material_slots_local(body)
@@ -405,6 +406,9 @@ def _ensure_duplicated_projectors_are_independent(scene, depsgraph=None):
 
         for projector in projectors:
             _ensure_projector_hierarchy(projector)
+            if equipment.profile(projector):
+                equipment.apply_slider_edits(projector)
+                _align_catalog_beam(projector, get_projector_spot(projector), scene)
             instance_id = projector.get(PROJECTOR_INSTANCE_TAG)
             is_new_instance = not instance_id or instance_id in used_ids
             has_duplicated_id = instance_id and instance_counts.get(instance_id, 0) > 1
@@ -582,7 +586,7 @@ class PROJECTOR_OT_change_color_randomly(Operator):
         projectors = get_projectors(context, only_selected=True)
         new_color = random_color(alpha=True)
         for projector in projectors:
-            projector.proj_settings['projected_color'] = new_color[:-1]
+            projector.proj_settings.projected_color = new_color[:-1]
             update_checker_color(projector.proj_settings, context)
         return {'FINISHED'}
 
@@ -971,12 +975,6 @@ def _create_body_from_mesh_data(projector, vertices_json, faces_json, material_i
             material_indices = json.loads(material_indices_json)
         except json.JSONDecodeError:
             material_indices = []
-    for poly, material_index in zip(mesh.polygons, material_indices):
-        try:
-            poly.material_index = int(material_index)
-        except (TypeError, ValueError):
-            poly.material_index = 0
-
     body = bpy.data.objects.new('Projector.Body', mesh)
     body[PROJECTOR_BODY_TAG] = True
     body.parent = projector
@@ -987,6 +985,12 @@ def _create_body_from_mesh_data(projector, vertices_json, faces_json, material_i
     target_collection = projector.users_collection[0] if projector.users_collection else bpy.context.scene.collection
     target_collection.objects.link(body)
     _apply_body_materials(body, materials_json)
+    for poly, material_index in zip(mesh.polygons, material_indices):
+        try:
+            poly.material_index = int(material_index)
+        except (TypeError, ValueError):
+            poly.material_index = 0
+
     return body
 
 
@@ -995,7 +999,11 @@ def _apply_body(projector, proj_settings):
         return
 
     body = get_projector_body(projector)
-    body_type = proj_settings.get('body_type', 'DEFAULT_BOX')
+    body_type = 'SELECTED_OBJECT' if equipment.profile(projector) else proj_settings.body_type
+
+    if body is None and equipment.profile(projector):
+        body = _ensure_default_body(projector)
+        body.data = projector.get("projector_equipment_mesh") or equipment.body_mesh(equipment.profile(projector))
 
     if body_type == 'NONE':
         if body:
@@ -1027,7 +1035,7 @@ def _apply_body(projector, proj_settings):
 
 
 def update_body(proj_settings, context):
-    _apply_body(get_projector(context), proj_settings)
+    _apply_body(proj_settings.id_data, proj_settings)
 
 
 def _apply_emitter_transform(projector, proj_settings):
@@ -1037,10 +1045,27 @@ def _apply_emitter_transform(projector, proj_settings):
 
     spot.location = Vector(proj_settings.emitter_offset)
     spot.rotation_euler = Euler(proj_settings.emitter_rotation, 'XYZ')
+    if equipment.profile(projector):
+        _align_catalog_beam(projector, spot, bpy.context.scene)
+
+
+def _align_catalog_beam(projector, spot, scene):
+    # Clear the lens surface by a physical distance along the optical axis.
+    forward = spot.rotation_euler.to_matrix() @ Vector((0, 0, -1))
+    axis_scale = (projector.matrix_world.to_3x3() @ forward).length
+    if axis_scale <= 0:
+        return
+    location = Vector(projector.proj_settings.emitter_offset)
+    location += forward * (_meters_to_scene_units(0.002, scene) / axis_scale)
+    if spot.location != location:
+        spot.location = location
+    cone = get_projector_cone(projector)
+    if cone and cone.location != location:
+        cone.location = location
 
 
 def update_emitter_transform(proj_settings, context):
-    projector = get_projector(context)
+    projector = proj_settings.id_data
     _apply_emitter_transform(projector, proj_settings)
     _apply_projection_cone(projector, proj_settings)
 
@@ -1246,7 +1271,7 @@ def _apply_projection_cone(projector, proj_settings):
     width = length / throw_ratio
     height = width / aspect
     shift_x = (proj_settings.h_shift / 100.0) * width
-    shift_y = (proj_settings.v_shift / 100.0) * height
+    shift_y = ((proj_settings.v_shift + equipment.vertical_offset(projector, throw_ratio)) / 100.0) * height
     mesh = _create_projection_cone_mesh(
         '_Projector.ConeMesh',
         width=width,
@@ -1294,10 +1319,10 @@ def _apply_projection_cone(projector, proj_settings):
 
 
 def update_projection_cone(proj_settings, context):
-    _apply_projection_cone(get_projector(context), proj_settings)
+    _apply_projection_cone(proj_settings.id_data, proj_settings)
 
 def _get_resolution_for_projector(projector, proj_settings):
-    if proj_settings.use_custom_texture_res and proj_settings.projected_texture == Textures.CUSTOM_TEXTURE.value:
+    if not equipment.profile(projector) and proj_settings.use_custom_texture_res and proj_settings.projected_texture == Textures.CUSTOM_TEXTURE.value:
         spot = get_projector_spot(projector)
         if spot is None:
             return 300.0, 300.0
@@ -1324,9 +1349,9 @@ def get_resolution(proj_settings, context):
 def _apply_lens_shift_to_projector(projector, proj_settings):
     if projector is None:
         return
-    h_shift = proj_settings.get('h_shift', 0.0) / 100
-    v_shift = proj_settings.get('v_shift', 0.0) / 100
-    throw_ratio = proj_settings.get('throw_ratio')
+    h_shift = proj_settings.h_shift / 100
+    throw_ratio = max(proj_settings.throw_ratio, 0.001)
+    v_shift = (proj_settings.v_shift + equipment.vertical_offset(projector, throw_ratio)) / 100
 
     w, h = _get_resolution_for_projector(projector, proj_settings)
     inverted_aspect_ratio = h/w
@@ -1350,7 +1375,7 @@ def _apply_lens_shift_to_projector(projector, proj_settings):
 def _apply_throw_ratio_to_projector(projector, proj_settings):
     if projector is None:
         return
-    throw_ratio = proj_settings.get('throw_ratio')
+    throw_ratio = max(proj_settings.throw_ratio, 0.001)
     distance = 1
     alpha = math.atan((distance/throw_ratio)*.5) * 2
     projector.data.lens_unit = 'FOV'
@@ -1412,7 +1437,7 @@ def _apply_power_to_projector(projector, proj_settings):
     if proj_settings.projection_cone_enabled:
         spot.data.energy = 0.0
     else:
-        spot.data.energy = proj_settings["power"]
+        spot.data.energy = proj_settings.power
 
 
 def _apply_resolution_to_projector(projector, proj_settings):
@@ -1420,7 +1445,8 @@ def _apply_resolution_to_projector(projector, proj_settings):
     if spot is None:
         return
     nodes = spot.data.node_tree.nodes['Group'].node_tree.nodes
-    nodes['Image Texture'].image = bpy.data.images[f'_proj.tex.{proj_settings.resolution}']
+    if proj_settings.projected_texture != Textures.CUSTOM_TEXTURE.value:
+        nodes['Image Texture'].image = bpy.data.images[f'_proj.tex.{proj_settings.resolution}']
     _apply_throw_ratio_to_projector(projector, proj_settings)
     _apply_pixel_grid_to_projector(projector, proj_settings)
     _apply_projection_cone(projector, proj_settings)
@@ -1446,41 +1472,57 @@ def update_throw_ratio(proj_settings, context):
     """
     Adjust some settings on a camera to achieve a throw ratio
     """
-    projector = get_projector(context)
+    equipment.constrain(proj_settings)
+    projector = proj_settings.id_data
     _apply_throw_ratio_to_projector(projector, proj_settings)
 
     
+
+
+def update_horizontal_shift(settings, context):
+    equipment.constrain(settings, 0)
+    update_lens_shift(settings, context)
+
+
+def update_vertical_shift(settings, context):
+    equipment.constrain(settings, 1)
+    update_lens_shift(settings, context)
 
 
 def update_lens_shift(proj_settings, context):
     """
     Apply the shift to the camera and texture.
     """
-    projector = get_projector(context)
+    projector = proj_settings.id_data
     _apply_lens_shift_to_projector(projector, proj_settings)
     _apply_projection_cone(projector, proj_settings)
 
 
 def update_resolution(proj_settings, context):
-    projector = get_projector(context)
+    spec = equipment.profile(proj_settings.id_data)
+    if spec and proj_settings.resolution != spec["resolution"]:
+        proj_settings.resolution = spec["resolution"]
+        return
+    projector = proj_settings.id_data
     _apply_resolution_to_projector(projector, proj_settings)
 
 
 def update_checker_color(proj_settings, context):
     # Update checker texture color
-    projector = get_projector(context)
+    projector = proj_settings.id_data
     _apply_checker_color_to_projector(projector, proj_settings)
 
 
 def update_power(proj_settings, context):
-    projector = get_projector(context)
+    equipment.constrain(proj_settings)
+    projector = proj_settings.id_data
     _apply_power_to_projector(projector, proj_settings)
     _apply_projection_cone(projector, proj_settings)
 
 
 def update_pixel_grid(proj_settings, context):
     """ Update the pixel grid. Meaning, make it visible by linking the right node and updating the resolution. """
-    _apply_pixel_grid_to_projector(get_projector(context), proj_settings)
+    _apply_pixel_grid_to_projector(proj_settings.id_data, proj_settings)
 
     
 def create_pixel_grid_node_group():
@@ -1668,6 +1710,8 @@ def init_projector(proj_settings, context):
 
 def _apply_model_to_projector(projector, model_data):
     settings = projector.proj_settings
+    if equipment.PROFILE in projector:
+        del projector[equipment.PROFILE]
     projector.location = Vector(model_data.get('projector_location', tuple(projector.location)))
     projector.rotation_euler = Euler(model_data.get('projector_rotation', tuple(projector.rotation_euler)), 'XYZ')
     projector.scale = Vector(model_data.get('projector_scale', tuple(projector.scale)))
@@ -1784,6 +1828,10 @@ class PROJECTOR_OT_create_projector(Operator):
     bl_label = 'Create a new Projector'
     bl_options = {'REGISTER', 'UNDO'}
 
+    equipment_model: bpy.props.EnumProperty(name="Model", items=equipment.models, update=equipment.model_changed)
+    equipment_lens: bpy.props.EnumProperty(name="Lens", items=equipment.lenses)
+    legacy: bpy.props.BoolProperty(name="Legacy Preset", default=False)
+
     body_type: bpy.props.EnumProperty(name='Body', items=BODY_TYPES, default='DEFAULT_BOX')
     body_x: bpy.props.FloatProperty(name='Length', default=0.35, min=0.01, subtype='DISTANCE')
     body_y: bpy.props.FloatProperty(name='Depth', default=0.12, min=0.01, subtype='DISTANCE')
@@ -1815,6 +1863,16 @@ class PROJECTOR_OT_create_projector(Operator):
         layout = self.layout
         layout.use_property_split = True
         layout.use_property_decorate = False
+
+        if context.window_manager.projector_edit_library:
+            layout.prop(self, "legacy")
+        if not (context.window_manager.projector_edit_library and self.legacy):
+            layout.prop(self, "equipment_model")
+            layout.prop(self, "equipment_lens")
+            spec = equipment.records().get((self.equipment_model, self.equipment_lens))
+            if spec:
+                layout.label(text=f"{spec['lumens']:,.0f} lm  |  {spec['resolution']}")
+            return
 
         layout.prop(self, 'use_saved_model')
         if self.use_saved_model:
@@ -1854,6 +1912,17 @@ class PROJECTOR_OT_create_projector(Operator):
         proj.prop(self, 'v_shift')
 
     def execute(self, context):
+        if not (context.window_manager.projector_edit_library and self.legacy):
+            spec = equipment.records().get((self.equipment_model, self.equipment_lens))
+            if not spec:
+                self.report({'ERROR'}, "Choose a compatible model and lens.")
+                return {'CANCELLED'}
+            mesh = equipment.body_mesh(spec)
+            projector = create_projector(context)
+            init_projector(projector.proj_settings, context)
+            equipment.install(projector, spec, mesh)
+            projector.name = f"Projector {spec['model']}"
+            return {'FINISHED'}
         source_body_obj = context.view_layer.objects.active
         projector = create_projector(context)
         init_projector(projector.proj_settings, context)
@@ -1984,6 +2053,11 @@ def _model_data_from_projector(projector):
     data['body_offset'] = tuple(body.location)
     data['body_rotation'] = tuple(body.rotation_euler)
 
+    if equipment.profile(projector):
+        data['equipment'] = projector[equipment.PROFILE]
+        data['equipment_mesh'] = body.data.name
+        return data
+
     # Persist the current configured body geometry, not only defaults.
     if body.type == 'MESH':
         dims = body.dimensions
@@ -2031,9 +2105,10 @@ def _array_total_count(settings):
 
 def _iter_projector_objects(scene=None):
     objects = bpy.data.objects if scene is None else scene.objects
-    for obj in list(objects):
-        if obj.type == 'CAMERA' and obj.name.startswith('Projector') and hasattr(obj, 'proj_settings'):
-            yield obj
+    # Rebuilding cones during array sync can delete non-camera objects mid-iteration.
+    return [obj for obj in objects if obj.type == 'CAMERA'
+            and (obj.get(PROJECTOR_INSTANCE_TAG) or obj.name.startswith('Projector'))
+            and hasattr(obj, 'proj_settings')]
 
 
 def _find_projector_by_instance_id(scene, instance_id):
@@ -2061,7 +2136,12 @@ def _array_source_for_projector(scene, projector):
 def _array_controller_source_from_context(context):
     projector = get_projector(context)
     if projector is None:
-        return None
+        projector = context.view_layer.objects.active
+        if projector is None or not projector.get(PROJECTOR_ARRAY_CONTROLLER_TAG):
+            return None
+        members = _linked_array_children(context.scene, projector)
+        if any(obj != projector and obj not in members for obj in context.selected_objects):
+            return None
     if projector.get(PROJECTOR_ARRAY_CONTROLLER_TAG, False):
         return projector
     if projector.get(PROJECTOR_ARRAY_LINKED_TAG, False):
@@ -2188,7 +2268,7 @@ def _remove_projector_hierarchy(projector):
     bpy.data.objects.remove(projector, do_unlink=True)
 
 
-def _rebuild_projector_array(context, source, settings, operator=None):
+def _rebuild_projector_array(context, source, settings, operator=None, preview_hidden=None):
     model_data = _model_data_from_projector(source)
     source_signature = _model_settings_signature(model_data)
     total = _array_total_count(settings)
@@ -2214,13 +2294,21 @@ def _rebuild_projector_array(context, source, settings, operator=None):
             projector.name = f'{source.name}.Array'
             projector[PROJECTOR_INSTANCE_TAG] = _new_projector_instance_id()
             created_count += 1
+        elif projector.get(PROJECTOR_ARRAY_STATE_TAG) != source_signature:
+            _apply_source_state_to_array_child(model_data, source_signature, projector, location, rotation, scale)
+        else:
+            projector.location, projector.rotation_euler, projector.scale = location, rotation, scale
         _configure_array_child(projector, source, index, source_signature)
-        _apply_source_state_to_array_child(model_data, source_signature, projector, location, rotation, scale)
 
     removed_count = 0
     for projector in existing_children.values():
-        _remove_projector_hierarchy(projector)
-        removed_count += 1
+        if preview_hidden is None:
+            _remove_projector_hierarchy(projector)
+            removed_count += 1
+        else:
+            for obj in (projector, *projector.children_recursive):
+                preview_hidden[obj] = obj.hide_get()
+                obj.hide_set(True)
 
     if operator is not None:
         operator.report({'INFO'}, f'Array updated. Created {created_count}, removed {removed_count}.')
@@ -2297,7 +2385,7 @@ class PROJECTOR_OT_apply_saved_model(Operator):
     bl_idname = 'projector.apply_saved_model'
     bl_label = 'Apply Saved Model'
     bl_options = {'REGISTER', 'UNDO'}
-    saved_model: bpy.props.EnumProperty(name='Saved Model', items=_saved_model_items, default='NONE')
+    saved_model: bpy.props.EnumProperty(name='Saved Model', items=_saved_model_items)
 
     @classmethod
     def poll(cls, context):
@@ -2313,6 +2401,8 @@ class PROJECTOR_OT_apply_saved_model(Operator):
         layout.prop(self, 'saved_model')
 
     def execute(self, context):
+        if not context.window_manager.projector_edit_library:
+            return {'CANCELLED'}
         projector = get_projector(context)
         if projector is None:
             return {'CANCELLED'}
@@ -2385,6 +2475,8 @@ class PROJECTOR_OT_save_model_from_selected(Operator):
         layout.prop(self, 'model_name')
 
     def execute(self, context):
+        if not context.window_manager.projector_edit_library:
+            return {'CANCELLED'}
         projector = get_projector(context)
         if projector is None:
             return {'CANCELLED'}
@@ -2632,8 +2724,43 @@ class PROJECTOR_OT_edit_projector_array(Operator):
         settings = _array_settings_from_source(source)
         if settings is not None:
             _apply_array_settings_to_operator(self, settings)
-        self.keep_settings_linked = True
+        self._begin_preview(context, source, settings)
         return context.window_manager.invoke_props_dialog(self, width=420)
+
+    def _begin_preview(self, context, source, settings):
+        self._source = source
+        self._original = settings or _settings_from_array_operator(self)
+        self._last = self._original
+        self._hidden = {}
+        self._selection = list(context.selected_objects)
+        self._active = context.view_layer.objects.active
+
+    def _unhide_preview(self):
+        for obj, was_hidden in self._hidden.items():
+            obj.hide_set(was_hidden)
+        self._hidden.clear()
+
+    def check(self, context):
+        if not hasattr(self, "_source"):
+            return False
+        settings = _settings_from_array_operator(self)
+        if settings == self._last:
+            return False
+        self._unhide_preview()
+        _rebuild_projector_array(context, self._source, settings, preview_hidden=self._hidden)
+        context.view_layer.objects.active = self._source
+        self._last = settings
+        return True
+
+    def cancel(self, context):
+        if not hasattr(self, "_source") or self._last == self._original and not self._hidden:
+            return
+        self._unhide_preview()
+        _rebuild_projector_array(context, self._source, self._original)
+        bpy.ops.object.select_all(action='DESELECT')
+        for obj in self._selection:
+            obj.select_set(True)
+        context.view_layer.objects.active = self._active
 
     def draw(self, context):
         layout = self.layout
@@ -2657,7 +2784,11 @@ class PROJECTOR_OT_edit_projector_array(Operator):
             layout.prop(self, 'rotate_radial_projectors')
 
     def execute(self, context):
-        source = _array_controller_source_from_context(context)
+        if hasattr(self, "_source"):
+            self._unhide_preview()
+            source = self._source
+        else:
+            source = _array_controller_source_from_context(context)
         if source is None:
             return {'CANCELLED'}
         settings = _settings_from_array_operator(self)
@@ -2722,6 +2853,14 @@ class PROJECTOR_OT_make_array_independent(Operator):
 
 
 def _restore_body_from_model_data(projector, model_data, source_body_obj=None, operator=None):
+    if model_data.get('equipment'):
+        settings = projector.proj_settings
+        equipment.install(projector, json.loads(model_data['equipment']),
+                          bpy.data.meshes.get(model_data['equipment_mesh']))
+        settings.throw_ratio = model_data['throw_ratio']
+        settings.h_shift = model_data['h_shift']
+        settings.v_shift = model_data['v_shift']
+        return
     if model_data.get('body_mesh_vertices_json'):
         existing_body = get_projector_body(projector)
         if existing_body is not None:
@@ -2778,6 +2917,8 @@ class PROJECTOR_OT_reload_saved_models(Operator):
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
+        if not context.window_manager.projector_edit_library:
+            return {'CANCELLED'}
         if _load_models_store_into_preferences():
             prefs = get_addon_preferences()
             count = len(prefs.projector_models) if prefs is not None else 0
@@ -2852,6 +2993,8 @@ class PROJECTOR_OT_import_saved_models(Operator):
         return {'RUNNING_MODAL'}
 
     def execute(self, context):
+        if not context.window_manager.projector_edit_library:
+            return {'CANCELLED'}
         prefs = get_addon_preferences()
         if prefs is None:
             return {'CANCELLED'}
@@ -2872,6 +3015,17 @@ class PROJECTOR_OT_import_saved_models(Operator):
             self.report({'WARNING'}, 'No saved projector models found in this file.')
             return {'CANCELLED'}
 
+        existing = _serialize_models_from_preferences(prefs)
+        by_name = {(item['manufacturer'], item['model_name']): item for item in existing}
+        for item in stored_models:
+            if isinstance(item, dict) and item.get('manufacturer') and item.get('model_name'):
+                by_name.setdefault((item['manufacturer'], item['model_name']), item)
+        if existing:
+            backup = _get_models_store_path() + '.pre-import.json'
+            if not os.path.exists(backup):
+                with open(backup, 'w', encoding='utf8') as handle:
+                    json.dump({'version': 1, 'models': existing}, handle)
+        stored_models = list(by_name.values())
         _populate_preferences_from_model_data(prefs, stored_models)
         _write_models_store(prefs)
         self.report({'INFO'}, f'Imported {len(prefs.projector_models)} saved models.')
@@ -2882,7 +3036,7 @@ class PROJECTOR_OT_delete_saved_model(Operator):
     bl_idname = 'projector.delete_saved_model'
     bl_label = 'Delete Saved Model'
     bl_options = {'REGISTER', 'UNDO'}
-    saved_model: bpy.props.EnumProperty(name='Saved Model', items=_saved_model_items, default='NONE')
+    saved_model: bpy.props.EnumProperty(name='Saved Model', items=_saved_model_items)
     skip_dialog: bpy.props.BoolProperty(name='Skip Dialog', default=False)
 
     @classmethod
@@ -2902,6 +3056,8 @@ class PROJECTOR_OT_delete_saved_model(Operator):
         layout.prop(self, 'saved_model')
 
     def execute(self, context):
+        if not context.window_manager.projector_edit_library:
+            return {'CANCELLED'}
         model_key = getattr(self, 'saved_model', None)
         if not model_key or model_key == 'NONE':
             model_key = context.window_manager.get('projector_saved_model_pending', 'NONE')
@@ -3179,7 +3335,7 @@ def _apply_projected_texture_to_projector(projector, proj_settings):
 
 def update_projected_texture(proj_settings, context):
     """ Update the projected output source. """
-    _apply_projected_texture_to_projector(get_projector(context), proj_settings)
+    _apply_projected_texture_to_projector(proj_settings.id_data, proj_settings)
 
 
 class PROJECTOR_OT_delete_projector(Operator):
@@ -3237,13 +3393,13 @@ class ProjectorSettings(bpy.types.PropertyGroup):
         name="Horizontal Shift",
         description="Horizontal Lens Shift",
         soft_min=-20, soft_max=20,
-        update=update_lens_shift,
+        update=update_horizontal_shift,
         subtype='PERCENTAGE')
     v_shift: bpy.props.FloatProperty(
         name="Vertical Shift",
         description="Vertical Lens Shift",
         soft_min=-20, soft_max=20,
-        update=update_lens_shift,
+        update=update_vertical_shift,
         subtype='PERCENTAGE')
     projected_color: bpy.props.FloatVectorProperty(
         subtype='COLOR',

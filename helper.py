@@ -26,7 +26,7 @@ def get_projectors(context, only_selected=False):
     objs = context.selected_objects if only_selected else context.scene.objects
     projectors = []
     for obj in objs:
-        if obj.type == 'CAMERA' and obj.name.startswith('Projector'):
+        if obj.type == 'CAMERA' and (obj.get(ADDON_ID.format('instance_id')) or obj.name.startswith('Projector')):
             if only_selected:
                 if obj.select_get():
                     projectors.append(obj)

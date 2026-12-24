@@ -1,0 +1,60 @@
+{
+  "source": "Epson EB-L890E series specifications Rev.01, pp. 3, 20-24, 33; normal light output, native 16:10. Nominal throw ratios: Epson PowerLite L-series model comparison.",
+  "region": [[0, 50], [20, 12], [20, -12], [0, -50], [-20, -12], [-20, 12]],
+  "models": {
+    "EB-L695SE": {"lumens": 6000, "throw": [0.5, 0.7]},
+    "EB-L690SU": {"lumens": 6200, "throw": [0.79, 1.36]},
+    "EB-L690U": {"lumens": 6500, "throw": [1.35, 2.20]},
+    "EB-L790U": {"lumens": 7300, "throw": [1.35, 2.20]},
+    "EB-L795SE": {"lumens": 7000, "throw": [0.79, 1.36]},
+    "EB-L895E": {"lumens": 8000, "throw": [1.35, 2.20]},
+    "EB-L210W": {
+      "lumens": 4500,
+      "throw": [1.41, 2.26],
+      "resolution": "1280x800",
+      "region": [[0, 0]],
+      "offset": 48.45,
+      "asset": "eb-l200.blend",
+      "rotation": [0, 0, 180],
+      "source": "Epson manual cpd63082, pp. 12, 30-31, 306-307; Epson L260F/L210W brochure."
+    },
+    "EB-L260F": {
+      "lumens": 4600,
+      "throw": [1.32, 2.12],
+      "resolution": "1920x1080",
+      "region": [[0, 0]],
+      "offset": 49.7,
+      "asset": "eb-l200.blend",
+      "rotation": [0, 0, 180],
+      "source": "Epson manual cpd63082, pp. 12, 32, 306-307; Epson L260F/L210W brochure."
+    },
+    "EB-L270F": {
+      "lumens": 5200,
+      "throw": [1.32, 2.12],
+      "resolution": "1920x1080",
+      "region": [[0, 0]],
+      "offset": 49.7,
+      "asset": "eb-l200.blend",
+      "rotation": [0, 0, 180],
+      "source": "Epson manual cpd63082, pp. 12, 32, 306-307; Epson PowerLite L270F product specifications."
+    },
+    "EB-L210SF": {
+      "lumens": 4000,
+      "throw": [0.45, 0.61],
+      "resolution": "1920x1080",
+      "region": [[0, 0]],
+      "offset": 60.42,
+      "offset_tele": 81.57,
+      "rotation": [0, 0, 0],
+      "source": "Epson L210SF spec sheet 72150R1, p. 2; EB-L210SF Projection Distance Formula, p. 18, native 16:9."
+    },
+    "EB-815E": {
+      "lumens": 5000,
+      "throw": [0.16, 0.22],
+      "resolution": "1920x1080",
+      "region": [[0, 0]],
+      "offset": 64.6,
+      "source": "Epson PowerLite 815E PT spec sheet, p. 2; upward offset approximated at 100 inches, Wide, from the Epson placement table (p. 32) and the supplied mesh origin."
+    }
+  }
+}

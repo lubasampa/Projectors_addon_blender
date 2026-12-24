@@ -1,0 +1,357 @@
+{
+  "version": 2,
+  "source": "Epson EB-PU2010 series Specifications, 2024.10 EN Rev. 06, pp. 9-11, 27-28, 32-33, 74-75; native 16:10",
+  "models": [
+    "EB-PU1008B",
+    "EB-PU1007W"
+  ],
+  "regions": {
+    "standard": [
+      [
+        0,
+        67
+      ],
+      [
+        30,
+        19
+      ],
+      [
+        30,
+        -19
+      ],
+      [
+        0,
+        -67
+      ],
+      [
+        -30,
+        -19
+      ],
+      [
+        -30,
+        19
+      ]
+    ],
+    "fixed": [
+      [
+        0,
+        0
+      ]
+    ],
+    "folded": [
+      [
+        0,
+        17
+      ],
+      [
+        10,
+        0
+      ],
+      [
+        -10,
+        0
+      ]
+    ]
+  },
+  "lenses": {
+    "ELPLM08": {
+      "throw": [
+        1.44,
+        2.32
+      ],
+      "lumens": {
+        "EB-PU1008B": 8500,
+        "EB-PU1007W": 7000
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLU02": {
+      "throw": [
+        0.87,
+        1.05
+      ],
+      "lumens": {
+        "EB-PU1008B": 7700,
+        "EB-PU1007W": 6300
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLU04": {
+      "throw": [
+        0.87,
+        1.05
+      ],
+      "lumens": {
+        "EB-PU1008B": 7700,
+        "EB-PU1007W": 6300
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLU03": {
+      "throw": [
+        0.65,
+        0.78
+      ],
+      "lumens": {
+        "EB-PU1008B": 7300,
+        "EB-PU1007W": 6000
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLU03S": {
+      "throw": [
+        0.65,
+        0.78
+      ],
+      "lumens": {
+        "EB-PU1008B": 7300,
+        "EB-PU1007W": 6000
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLW04": {
+      "throw": [
+        1.62,
+        2.22
+      ],
+      "lumens": {
+        "EB-PU1008B": 8100,
+        "EB-PU1007W": 6600
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLW06": {
+      "throw": [
+        1.62,
+        2.22
+      ],
+      "lumens": {
+        "EB-PU1008B": 8100,
+        "EB-PU1007W": 6600
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLW05": {
+      "throw": [
+        1.04,
+        1.46
+      ],
+      "lumens": {
+        "EB-PU1008B": 7400,
+        "EB-PU1007W": 6100
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLW08": {
+      "throw": [
+        1.18,
+        1.66
+      ],
+      "lumens": {
+        "EB-PU1008B": 7200,
+        "EB-PU1007W": 6000
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLM06": {
+      "throw": [
+        3.32,
+        5.06
+      ],
+      "lumens": {
+        "EB-PU1008B": 8300,
+        "EB-PU1007W": 6800
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLM10": {
+      "throw": [
+        3.32,
+        5.06
+      ],
+      "lumens": {
+        "EB-PU1008B": 8300,
+        "EB-PU1007W": 6800
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLM07": {
+      "throw": [
+        4.85,
+        7.38
+      ],
+      "lumens": {
+        "EB-PU1008B": 8000,
+        "EB-PU1007W": 6600
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLM11": {
+      "throw": [
+        4.85,
+        7.38
+      ],
+      "lumens": {
+        "EB-PU1008B": 8000,
+        "EB-PU1007W": 6600
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLM09": {
+      "throw": [
+        2.16,
+        3.48
+      ],
+      "lumens": {
+        "EB-PU1008B": 8400,
+        "EB-PU1007W": 6900
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLM15": {
+      "throw": [
+        2.16,
+        3.48
+      ],
+      "lumens": {
+        "EB-PU1008B": 8400,
+        "EB-PU1007W": 6900
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLS04": {
+      "throw": [
+        2.16,
+        3.48
+      ],
+      "lumens": {
+        "EB-PU1008B": 8400,
+        "EB-PU1007W": 6900
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLL07": {
+      "throw": [
+        7.21,
+        10.11
+      ],
+      "lumens": {
+        "EB-PU1008B": 8000,
+        "EB-PU1007W": 6600
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLL08": {
+      "throw": [
+        7.21,
+        10.11
+      ],
+      "lumens": {
+        "EB-PU1008B": 8000,
+        "EB-PU1007W": 6600
+      },
+      "region": "standard",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLR04": {
+      "throw": [
+        0.95,
+        0.95
+      ],
+      "lumens": {
+        "EB-PU1008B": 7700,
+        "EB-PU1007W": 6400
+      },
+      "region": "fixed",
+      "asset": "pu10-front.blend",
+      "offset": 0
+    },
+    "ELPLX01": {
+      "throw": [
+        0.35,
+        0.35
+      ],
+      "lumens": {
+        "EB-PU1008B": 7300,
+        "EB-PU1007W": 6000
+      },
+      "region": "folded",
+      "asset": "pu10-x01.blend",
+      "offset": 50
+    },
+    "ELPLX01S": {
+      "throw": [
+        0.35,
+        0.35
+      ],
+      "lumens": {
+        "EB-PU1008B": 7300,
+        "EB-PU1007W": 6000
+      },
+      "region": "folded",
+      "asset": "pu10-x01.blend",
+      "offset": 50
+    },
+    "ELPLX01W": {
+      "throw": [
+        0.35,
+        0.35
+      ],
+      "lumens": {
+        "EB-PU1008B": 7300,
+        "EB-PU1007W": 6000
+      },
+      "region": "folded",
+      "asset": "pu10-x01.blend",
+      "offset": 50
+    },
+    "ELPLX01WS": {
+      "throw": [
+        0.35,
+        0.35
+      ],
+      "lumens": {
+        "EB-PU1008B": 7300,
+        "EB-PU1007W": 6000
+      },
+      "region": "folded",
+      "asset": "pu10-x01.blend",
+      "offset": 50
+    }
+  }
+}

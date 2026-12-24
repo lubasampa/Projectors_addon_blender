@@ -4,7 +4,27 @@ All notable changes to this modified version are documented here.
 
 ## [Unreleased]
 
-No changes yet.
+- Add Epson EB-L210W, EB-L260F and EB-L270F with their native optical settings and a shared embedded body.
+
+- Add the Epson PowerLite EB-L210SF with its embedded body and zoom-dependent upward projection offset.
+
+- Add the Epson PowerLite EB-815E with its embedded body, 16:9 optics and upward ultra-short-throw projection.
+
+## v2026.12.23
+
+- Add six Epson integrated-lens models with embedded bodies and a 2 mm beam clearance.
+- Use physical, lens-specific slider ranges for throw ratio and both shift axes.
+- Preview linked array edits in the viewport. Cancel restores the previous layout.
+
+## v2026.12.22
+
+- Add the EB-PU2010B, EB-PU1008B and EB-PU1007W with 23 compatible lens codes each and three embedded body meshes.
+- Start the library projector lights and preview cones 2 mm forward of the modeled lens origin.
+
+## v2026.12.21
+
+- Bundle three Epson EB-PU22 series bodies with sixteen compatible lenses each, nominal output, coupled shift limits and embedded material assets.
+- Add equipment selection, local library editing and portable equipment import/export. Preserve legacy scene settings until equipment is explicitly assigned.
 
 ## v2026.12.20 - 2026-12-20
 

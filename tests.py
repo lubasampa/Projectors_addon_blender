@@ -11,9 +11,10 @@ class TestAddon(unittest.TestCase):
 
 class TestProjector(unittest.TestCase):
     def setUp(self):
-        bpy.ops.projector.create()
+        bpy.context.window_manager.projector_edit_library = True
+        bpy.ops.projector.create(legacy=True)
         self.c = bpy.context.object  # Camera
-        self.s = self.c.children[0]  # Spot Light
+        self.s = next(o for o in self.c.children if o.type == 'LIGHT')  # Spot Light
         self.nodes = self.s.data.node_tree.nodes
 
     def test_correct_projector_creation(self):
@@ -22,23 +23,17 @@ class TestProjector(unittest.TestCase):
         self.assertEqual(self.c.data.lens_unit, 'FOV')
         self.assertEqual(self.c.data.lens_unit, 'FOV')
         # Light
-        self.assertEqual(self.c.children[0].type, 'LIGHT')
-        self.assertEqual(self.c.children[0].data.type, 'SPOT')
-        self.assertEqual(self.c.children[0].hide_select, True)
-        self.assertAlmostEqual(self.c.children[0].data.shadow_soft_size, 0.0)
+        self.assertEqual(self.s.type, 'LIGHT')
+        self.assertEqual(self.s.data.type, 'SPOT')
+        self.assertEqual(self.s.hide_select, True)
+        self.assertAlmostEqual(self.s.data.shadow_soft_size, 0.0)
         self.assertAlmostEqual(
-            self.c.children[0].data.cycles.use_multiple_importance_sampling, False)
+            self.s.data.cycles.use_multiple_importance_sampling, False)
 
     def test_existences_of_custom_properties(self):
-        self.assertIn('proj_settings', self.c)
-        self.assertIn('h_shift', self.c.proj_settings)
-        self.assertIn('v_shift', self.c.proj_settings)
-        self.assertIn('power', self.c.proj_settings)
-        self.assertIn('projected_color', self.c.proj_settings)
-        self.assertIn('projected_texture', self.c.proj_settings)
-        self.assertIn('throw_ratio', self.c.proj_settings)
-        self.assertIn('resolution', self.c.proj_settings)
-        self.assertIn('use_custom_texture_res', self.c.proj_settings)
+        for name in ("h_shift", "v_shift", "power", "projected_color", "projected_texture",
+                     "throw_ratio", "resolution", "use_custom_texture_res"):
+            self.assertTrue(hasattr(self.c.proj_settings, name))
 
     def test_update_throw_ratio(self):
         self.c.proj_settings.throw_ratio = 1
@@ -74,17 +69,17 @@ class TestProjector(unittest.TestCase):
         self.assertAlmostEqual(self.c.data.shift_x, 0.1)
         # y shift
         self.c.proj_settings.v_shift = shift
-        self.assertAlmostEqual(self.c.data.shift_y, 0.1)
+        self.assertAlmostEqual(self.c.data.shift_y, 0.05625)
         # Check correct update of mapping node
         mapping_node = self.s.data.node_tree.nodes['Group'].node_tree.nodes['Mapping.001']
         if bpy.app.version < (2, 81):
             self.assertAlmostEqual(mapping_node.translation[0], 0.1)
-            self.assertAlmostEqual(mapping_node.translation[1], 0.1)
+            self.assertAlmostEqual(mapping_node.translation[1], 0.05625)
         else:
             self.assertAlmostEqual(
                 mapping_node.inputs['Location'].default_value[0], 0.1)
             self.assertAlmostEqual(
-                mapping_node.inputs['Location'].default_value[1], 0.1)
+                mapping_node.inputs['Location'].default_value[1], 0.05625)
 
     def test_pixel_gird_on_off(self):
         # Turn Pixel Grid on
@@ -135,13 +130,294 @@ class TestProjector(unittest.TestCase):
         bpy.ops.object.select_all(action='DESELECT')
         self.c.select_set(True)
         bpy.ops.projector.delete()
+        bpy.context.window_manager.projector_edit_library = False
+
+
+class TestEquipment(unittest.TestCase):
+    def setUp(self):
+        from importlib import import_module
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        package = bpy.types.PROJECTOR_OT_create.__module__.rsplit(".", 1)[0]
+        self.eq = import_module(package + ".equipment")
+        self.projector = import_module(package + ".projector")
+        self.temp = TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.folder = Path(self.temp.name)
+        original_mode = bpy.context.window_manager.projector_edit_library
+        self.addCleanup(setattr, bpy.context.window_manager, "projector_edit_library", original_mode)
+        bpy.context.window_manager.projector_edit_library = False
+        self.addCleanup(self.eq._records.clear)
+        patcher = patch.object(self.eq, "settings_dir", return_value=self.folder)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.eq.reload()
+
+    def create(self, model="EB-PU2220B", lens="ELPLM15"):
+        self.assertEqual(bpy.ops.projector.create(equipment_model=model, equipment_lens=lens), {"FINISHED"})
+        return bpy.context.object
+
+    def test_all_factory_combinations(self):
+        specs = self.eq.records()
+        self.assertEqual(set(model for model,lens in specs), {
+            "EB-PU2220B", "EB-PU2216B", "EB-PU2213B", "EB-PU2010B", "EB-PU1008B", "EB-PU1007W",
+            "EB-L695SE", "EB-L690SU", "EB-L690U", "EB-L790U", "EB-L795SE", "EB-L895E", "EB-815E",
+            "EB-L210SF", "EB-L210W", "EB-L260F", "EB-L270F"})
+        self.assertEqual(len(specs), 128)
+        material_counts = {"x02.blend": 8, "front.blend": 11, "pu10-front.blend": 7,
+                           "pu10-x01.blend": 14, "pu20-x02.blend": 15, "eb-l695se.blend": 8,
+                           "eb-l690su.blend": 15, "eb-l690u.blend": 15, "eb-l790u.blend": 15,
+                           "eb-l795se.blend": 12, "eb-l895e.blend": 12, "eb-815e.blend": 8,
+                           "eb-l210sf.blend": 0, "eb-l200.blend": 0}
+        for (model,lens),spec in specs.items():
+            with self.subTest(model=model,lens=lens):
+                obj = self.create(model,lens)
+                body = self.projector.get_projector_body(obj)
+                self.assertEqual(tuple(body.location),(0,0,0))
+                self.assertAlmostEqual(self.projector.get_projector_spot(obj).location.z, -0.002)
+                self.assertEqual(body.data.get("projector_asset"),spec["asset"])
+                self.assertEqual(len(body.material_slots), material_counts[spec["asset"]])
+                if material_counts[spec["asset"]]:
+                    self.assertGreater(len({p.material_index for p in body.data.polygons}),1)
+                settings = obj.proj_settings
+                settings.power = 1
+                self.assertEqual(settings.power,spec["lumens"])
+                settings.throw_ratio = 20
+                self.assertAlmostEqual(settings.throw_ratio,spec["throw"][1],places=5)
+                settings.throw_ratio = 0.01
+                self.assertAlmostEqual(settings.throw_ratio,spec["throw"][0],places=5)
+                self.assertEqual(settings.resolution, spec["resolution"])
+                bpy.ops.projector.delete()
+
+    def test_l200_shared_body_and_fixed_lens_offset(self):
+        shared_mesh = None
+        for model, lumens, resolution, offset in (
+            ("EB-L210W", 4500, "1280x800", 0.4845),
+            ("EB-L260F", 4600, "1920x1080", 0.497),
+            ("EB-L270F", 5200, "1920x1080", 0.497),
+        ):
+            obj = self.create(model, "Integrated")
+            settings = obj.proj_settings
+            self.assertEqual(settings.power, lumens)
+            self.assertEqual(settings.resolution, resolution)
+            settings.h_shift = 10
+            settings.v_shift = 10
+            self.assertEqual((settings.h_shift, settings.v_shift), (0, 0))
+            width, height = map(int, resolution.split("x"))
+            self.assertAlmostEqual(obj.data.shift_y, offset * height / width)
+            body = self.projector.get_projector_body(obj)
+            bpy.context.view_layer.update()
+            self.assertAlmostEqual(body.dimensions.x, 0.325)
+            if shared_mesh is None:
+                shared_mesh = body.data
+            self.assertEqual(body.data, shared_mesh)
+            settings.projection_cone_enabled = True
+            self.assertAlmostEqual(self.projector.get_projector_cone(obj).location.z, -0.002)
+            bpy.ops.projector.delete()
+
+    def test_815e_ultra_short_throw(self):
+        obj = self.create("EB-815E", "Integrated")
+        settings = obj.proj_settings
+        self.assertEqual(settings.power, 5000)
+        self.assertEqual(settings.resolution, "1920x1080")
+        self.assertAlmostEqual(settings.throw_ratio, 0.16)
+        settings.h_shift = 10
+        settings.v_shift = 10
+        self.assertEqual((settings.h_shift, settings.v_shift), (0, 0))
+        self.assertAlmostEqual(obj.data.shift_y, 0.646 * 1080 / 1920)
+        settings.projection_cone_enabled = True
+        cone = self.projector.get_projector_cone(obj)
+        self.assertAlmostEqual(cone.location.z, -0.002)
+        self.assertGreater(min(v.co.y for v in cone.data.vertices[1:]), 0)
+        bpy.ops.projector.delete()
+
+    def test_l210sf_digital_zoom_and_upward_offset(self):
+        obj = self.create("EB-L210SF", "Integrated")
+        settings = obj.proj_settings
+        self.assertEqual(settings.power, 4000)
+        self.assertAlmostEqual(settings.throw_ratio, 0.45)
+        self.assertAlmostEqual(obj.data.shift_y, 0.6042 * 1080 / 1920)
+        settings.h_shift = 10
+        settings.v_shift = 10
+        self.assertEqual((settings.h_shift, settings.v_shift), (0, 0))
+        settings.throw_ratio = 0.61
+        self.assertAlmostEqual(obj.data.shift_y, 0.8157 * 1080 / 1920)
+        settings.projection_cone_enabled = True
+        cone = self.projector.get_projector_cone(obj)
+        self.assertAlmostEqual(cone.location.z, -0.002)
+        self.assertGreater(min(v.co.y for v in cone.data.vertices[1:]), 0)
+        bpy.ops.projector.delete()
+
+    def test_pu2010_series_optics(self):
+        records = self.eq.records()
+        for model, lumens, ratio, horizontal, vertical in (
+            ("EB-PU2010B", 9900, [2.42, 3.71], 18, 60),
+            ("EB-PU1008B", 8300, [3.32, 5.06], 30, 67),
+            ("EB-PU1007W", 6800, [3.32, 5.06], 30, 67),
+        ):
+            entry = records[model, "ELPLM10"]
+            self.assertEqual((entry["lumens"], entry["throw"]), (lumens, ratio))
+            self.assertEqual(self.eq.axis_range(entry["region"], 1, 0), (-vertical, vertical))
+            self.assertEqual(self.eq.axis_range(entry["region"], 1, horizontal), (-19, 19))
+            self.assertEqual(records[model, "ELPLR04"]["region"], [[0, 0]])
+            folded = "ELPLX02" if model == "EB-PU2010B" else "ELPLX01"
+            self.assertEqual(records[model, folded]["throw"], [.35, .35])
+            self.assertNotIn((model, "ELPLX01" if folded == "ELPLX02" else "ELPLX02"), records)
+
+    def test_physical_slider_ranges(self):
+        obj = self.create("EB-L695SE", "Integrated")
+        def bounds(key):
+            meta = obj.id_properties_ui("slider_" + key).as_dict()
+            return (meta["soft_min"], meta["soft_max"])
+        self.assertEqual(bounds("throw_ratio"), (0.5, 0.7))
+        self.assertEqual(bounds("v_shift"), (-50, 50))
+        obj["slider_h_shift"] = 20.0
+        obj.update_tag()
+        bpy.context.view_layer.update()
+        self.assertEqual(obj.proj_settings.h_shift, 20)
+        self.assertEqual(bounds("v_shift"), (-12, 12))
+        obj.proj_settings.h_shift = 0
+        obj.proj_settings.v_shift = 50
+        self.assertEqual(bounds("h_shift"), (0, 0))
+        self.assertEqual(obj["slider_v_shift"], 50)
+        bpy.ops.projector.delete()
+
+    def test_cancel_array_preview(self):
+        from types import SimpleNamespace
+        from functools import partial
+        p = self.projector
+        context = bpy.context
+        source = self.create("EB-L690U", "Integrated")
+        bpy.ops.projector.create_array(count=3, keep_settings_linked=True)
+        original = p._array_settings_from_source(source)
+        children = p._linked_array_children(context.scene, source)
+        preview = SimpleNamespace()
+        editor = p.PROJECTOR_OT_edit_projector_array
+        preview._unhide_preview = partial(editor._unhide_preview, preview)
+        for prop in editor.__annotations__:
+            setattr(preview, prop, None)
+        preview.offset = preview.row_offset = (0, 0, 0)
+        p._apply_array_settings_to_operator(preview, original)
+        editor._begin_preview(preview, context, source, original)
+        preview.count = 2
+        preview.offset = (4, 0, 0)
+        self.assertTrue(editor.check(preview, context))
+        self.assertTrue(any(child.hide_get() for child in children))
+        self.assertTrue(any(child.location.x == 4 for child in children))
+        preview.array_mode = 'GRID'
+        preview.rows, preview.columns = 2, 3
+        self.assertTrue(editor.check(preview, context))
+        self.assertEqual(len(p._linked_array_children(context.scene, source)), 5)
+        editor.cancel(preview, context)
+        self.assertEqual(p._array_settings_from_source(source), original)
+        self.assertEqual(set(children), set(p._linked_array_children(context.scene, source)))
+        self.assertFalse(any(child.hide_get() for child in children))
+        for child in children:
+            p._remove_projector_hierarchy(child)
+        p._remove_projector_hierarchy(source)
+
+    def test_two_mm_beam_clearance(self):
+        from mathutils import Vector
+        scene = bpy.context.scene
+        scale = scene.unit_settings.scale_length
+        try:
+            scene.unit_settings.scale_length = 0.1
+            for model, lens in (("EB-PU2220B", "ELPLM15"), ("EB-PU2010B", "ELPLX02"),
+                                ("EB-PU1008B", "ELPLM08"), ("EB-PU1007W", "ELPLX01")):
+                obj = self.create(model, lens)
+                obj.rotation_euler.x = 0.8
+                obj.scale.z = 2
+                obj.proj_settings.projection_cone_enabled = True
+                bpy.context.view_layer.update()
+                bpy.context.view_layer.update()
+                body = self.projector.get_projector_body(obj)
+                spot = self.projector.get_projector_spot(obj)
+                cone = self.projector.get_projector_cone(obj)
+                forward = (obj.matrix_world.to_3x3() @ Vector((0, 0, -1))).normalized()
+                expected = body.matrix_world.translation + forward * 0.02
+                self.assertLess((spot.matrix_world.translation - expected).length, 1e-6)
+                self.assertLess((cone.matrix_world @ cone.data.vertices[0].co - expected).length, 1e-6)
+                bpy.ops.projector.delete()
+        finally:
+            scene.unit_settings.scale_length = scale
+
+    def test_joint_shift_and_lens_switch(self):
+        obj = self.create()
+        s = obj.proj_settings
+        s.h_shift = 18
+        s.v_shift = 60
+        self.assertAlmostEqual(s.v_shift,32)
+        s.h_shift = 0
+        s.v_shift = -46
+        s.h_shift = -18
+        self.assertAlmostEqual(s.h_shift,-9)
+        obj.location = (2,4,6)
+        bpy.ops.projector.change_equipment(equipment_model="EB-PU2216B",equipment_lens="ELPLX02")
+        self.assertEqual(tuple(obj.location),(2,4,6))
+        self.assertEqual(s.power,13500)
+        s.v_shift = -100
+        self.assertEqual(s.v_shift,-5)
+        s.h_shift = 15
+        s.v_shift = 20
+        self.assertAlmostEqual(s.v_shift,0)
+        self.assertAlmostEqual(obj.data.shift_y,0.5*1200/1920)
+        s.h_shift = 0
+        s.v_shift = 20
+        s.h_shift = 15
+        self.assertAlmostEqual(s.h_shift,0)
+        self.assertAlmostEqual(obj.data.shift_y,0.7*1200/1920)
+        bpy.ops.projector.delete()
+
+    def test_linked_array_preserves_materials_and_optical_revision(self):
+        obj = self.create(lens="ELPLX02")
+        obj.name = "Installation A"
+        obj.proj_settings.projection_cone_enabled = True
+        obj.proj_settings.v_shift = 10
+        bpy.ops.projector.create_array(count=3, keep_settings_linked=True)
+        children = self.projector._linked_array_children(bpy.context.scene, obj)
+        self.assertEqual(len(children), 2)
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.projector.change_equipment(equipment_model="EB-PU2213B",equipment_lens="ELPLM08")
+        self.projector._sync_linked_projector_arrays(bpy.context.scene)
+        for child in children:
+            self.assertEqual(self.eq.profile(child),self.eq.profile(obj))
+            self.assertEqual(child.proj_settings.power,10000)
+            self.assertEqual(self.projector.get_projector_body(child).data,self.projector.get_projector_body(obj).data)
+        for child in children:
+            self.projector._remove_projector_hierarchy(child)
+        bpy.ops.projector.delete()
+
+    def test_edit_mode_and_portable_custom_equipment(self):
+        self.assertFalse(bpy.ops.projector.edit_equipment.poll())
+        bpy.context.window_manager.projector_edit_library = True
+        obj = self.create()
+        body = self.projector.get_projector_body(obj)
+        spec = dict(manufacturer="Test",model="Integrated",lens="Built-in",integrated=True,
+                    source=body.name,wide=1.2,tele=1.5,lumens=3210,offset=12,contour="[[0,0]]")
+        self.assertEqual(bpy.ops.projector.edit_equipment(**spec), {"FINISHED"})
+        path = str(self.folder/"export.json")
+        self.assertEqual(bpy.ops.projector.transfer_equipment(filepath=path), {"FINISHED"})
+        (self.folder/"equipment-v2.json").unlink()
+        self.eq.reload()
+        self.assertEqual(bpy.ops.projector.transfer_equipment(filepath=path,importing=True), {"FINISHED"})
+        obj = self.create("Integrated","Built-in")
+        obj.proj_settings.h_shift = 50
+        self.assertEqual(obj.proj_settings.h_shift,0)
+        self.assertEqual(obj.proj_settings.power,3210)
+        self.assertEqual(len(self.projector.get_projector_body(obj).material_slots),11)
+        bpy.ops.projector.delete()
 
 
 def run_tests():
     testLoader = unittest.TestLoader()
     testLoader.testMethodPrefix = "test"
     all_tests = testLoader.discover(".", pattern="test*")
-    unittest.TextTestRunner(verbosity=1).run(all_tests)
+    result = unittest.TextTestRunner(verbosity=1).run(all_tests)
+    if not result.wasSuccessful():
+        raise RuntimeError("Projector tests failed.")
 
 
 if __name__ == "__main__":
