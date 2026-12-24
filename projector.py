@@ -1978,7 +1978,7 @@ class PROJECTOR_OT_create_projector(Operator):
 
     equipment_model: bpy.props.EnumProperty(name="Model", items=equipment.models, update=equipment.model_changed)
     equipment_lens: bpy.props.EnumProperty(name="Lens", items=equipment.lenses)
-    legacy: bpy.props.BoolProperty(name="Legacy Preset", default=False)
+    legacy: bpy.props.BoolProperty(name="Legacy Preset", default=False, options={'HIDDEN'})
 
     body_type: bpy.props.EnumProperty(name='Body', items=BODY_TYPES, default='DEFAULT_BOX')
     body_x: bpy.props.FloatProperty(name='Length', default=0.35, min=0.01, subtype='DISTANCE')
@@ -2012,8 +2012,6 @@ class PROJECTOR_OT_create_projector(Operator):
         layout.use_property_split = True
         layout.use_property_decorate = False
 
-        if context.window_manager.projector_edit_library:
-            layout.prop(self, "legacy")
         if not (context.window_manager.projector_edit_library and self.legacy):
             layout.prop(self, "equipment_model")
             layout.prop(self, "equipment_lens")

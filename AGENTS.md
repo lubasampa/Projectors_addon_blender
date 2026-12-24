@@ -57,8 +57,8 @@ Use concise, imperative English commit subjects, such as `Fix projection cone sc
 `Add saved model import`. Keep commits focused. Pull requests should describe the behavior changed,
 include validation performed, and include Blender screenshots or recordings for UI changes.
 
-Update `CHANGELOG.md` in English. Releases are created by pushing a matching tag such as
-`v2026.5.3`; the tag version should match `blender_manifest.toml`. Never publish a release or push
+Update `CHANGELOG.md` in English. Releases are created by pushing a numeric tag such as
+`1.0.0`; the tag version must match `blender_manifest.toml`. Never publish a release or push
 remote changes without explicit authorization.
 
 ### Golden rule for pushes involving main

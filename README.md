@@ -64,8 +64,8 @@ can differ from the catalog described in this checkout.
 
 ## Releases
 
-The build script names the package from the manifest version. Tagged releases use
-a matching `v<version>` tag. See [AGENTS.md](AGENTS.md) for the authorized push
+The build script names the package from the manifest version. Release tags use
+the same `major.minor.patch` version (for example, `1.0.0`). See [AGENTS.md](AGENTS.md) for the authorized push
 destination and the steps for enabling the repository's local push guard.
 
 ## Credits and source

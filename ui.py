@@ -122,7 +122,6 @@ class PROJECTOR_PT_projector_settings(Panel):
             row = box.row(align=True)
             row.operator("projector.transfer_equipment",text="Export Equipment").importing = False
             row.operator("projector.transfer_equipment",text="Import Equipment").importing = True
-            box.operator("projector.import_saved_models", text="Import Legacy Presets")
 
 
 class PROJECTOR_PT_projected_color(Panel):

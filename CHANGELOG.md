@@ -4,9 +4,11 @@ All notable changes to this modified version are documented here.
 
 ## [Unreleased]
 
-## v2026.12.29
+## 1.0.0
 
 - Correct the EB-L210SF body orientation without moving the optical origin, and keep body rotation controls in Add or Edit Combination.
+- Hide the legacy preset controls from the projector creation and library panels.
+- Correct extension metadata for Blender package validation.
 
 ### Automatic commit summary - 2026-12-24 - ecb30f9
 
