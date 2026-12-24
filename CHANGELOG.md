@@ -67,6 +67,14 @@ by Luiz Fernandes, based on the repository state of `v2026.5.2`.
 - Documented that release publication is triggered by pushing a `v*` tag, not by pushing directly to
   `main`.
 
+### Automatic commit summary - 2026-12-20 - 41287fb
+
+The following changes were merged or pushed to `main`:
+
+- Add repository contributor guidelines ([aef90dd](https://github.com/lubasampa/Projectors_addon_blender/commit/aef90dd2ca03cb3b7c00eca9644526709a03e3e2))
+- Automate changelog updates from main commits ([13980c5](https://github.com/lubasampa/Projectors_addon_blender/commit/13980c56248799d9e36df1dc9bcecd748e0ec808))
+- Keep changelog in English ([c442b72](https://github.com/lubasampa/Projectors_addon_blender/commit/c442b722043975b4628f7927bd1a7043a150d59a))
+- Document modified addon and automate tagged releases ([68a733a](https://github.com/lubasampa/Projectors_addon_blender/commit/68a733a607ddde57d7e37ec11cde279b3cc77084))
 ## v2026.5.2 - 2026-05-02
 
 Existing release tag. See the Git history for the complete feature and bug-fix history.
