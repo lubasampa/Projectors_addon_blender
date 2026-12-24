@@ -4,6 +4,8 @@ All notable changes to this modified version are documented here.
 
 ## [Unreleased]
 
+## v2026.12.28
+
 - Add unmounted variants of the BrightLink EB-760Wi and EB-770Fi alongside the wall-mounted models.
 
 - Align the optical camera, projection light and cone mesh at the same lens exit for the BrightLink projectors and EB-815E.
