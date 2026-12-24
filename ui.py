@@ -81,7 +81,6 @@ class PROJECTOR_PT_projector_settings(Panel):
                     row = body_box.row(align=True)
                     row.prop(proj_settings, 'body_dimensions', text='Size')
                 body_box.prop(proj_settings, 'body_offset')
-                body_box.prop(proj_settings, 'body_rotation')
             cone_row = body_box.row()
             cone_row.use_property_split = False
             cone_row.prop(proj_settings, 'projection_cone_enabled')

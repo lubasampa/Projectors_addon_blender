@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "projector"
-version = "2026.12.28"
+version = "2026.12.29"
 name = "Projector"
 tagline = "Easy projector creation and modification for Blender"
 maintainer = "Luiz Fernandes"

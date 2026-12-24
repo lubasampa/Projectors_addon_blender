@@ -45,7 +45,7 @@
       "region": [[0, 0]],
       "offset": 60.42,
       "offset_tele": 81.57,
-      "rotation": [0, 0, 0],
+      "rotation": [0, 0, 180],
       "source": "Epson L210SF spec sheet 72150R1, p. 2; EB-L210SF Projection Distance Formula, p. 18, native 16:9."
     },
     "EB-760Wi": {

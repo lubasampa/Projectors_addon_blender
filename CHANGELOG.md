@@ -4,6 +4,10 @@ All notable changes to this modified version are documented here.
 
 ## [Unreleased]
 
+## v2026.12.29
+
+- Correct the EB-L210SF body orientation without moving the optical origin, and keep body rotation controls in Add or Edit Combination.
+
 ### Automatic commit summary - 2026-12-24 - ecb30f9
 
 The following changes were merged or pushed to `main`:

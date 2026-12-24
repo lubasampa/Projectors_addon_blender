@@ -122,7 +122,7 @@ class PROJECTOR_OT_edit_equipment(EditOnly, Operator):
     varying_offset: BoolProperty(name="Offset Varies with Zoom")
     offset_tele: FloatProperty(name="Tele Vertical Offset (%)")
     contour: StringProperty(name="Shift Boundary (H,V %)", default="[[0,0]]")
-    rotation: FloatVectorProperty(name="Asset Rotation (degrees)", size=3)
+    rotation: FloatVectorProperty(name="Body Rotation (degrees)", size=3)
     source: StringProperty(name="Body Mesh")
     base_asset: StringProperty(options={"HIDDEN"})
     update_existing: BoolProperty(name="Update Existing Combination", default=False)

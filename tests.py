@@ -327,6 +327,8 @@ class TestEquipment(unittest.TestCase):
     def test_l210sf_digital_zoom_and_upward_offset(self):
         obj = self.create("EB-L210SF", "Integrated")
         settings = obj.proj_settings
+        body = self.projector.get_projector_body(obj)
+        self.assertAlmostEqual(body.rotation_euler.z, 3.141592653589793, places=6)
         self.assertEqual(settings.power, 4000)
         self.assertAlmostEqual(settings.throw_ratio, 0.45)
         self.assertAlmostEqual(obj.data.shift_y, 0.6042 * 1080 / 1920)
@@ -339,6 +341,17 @@ class TestEquipment(unittest.TestCase):
         cone = self.projector.get_projector_cone(obj)
         self.assertAlmostEqual(cone.location.z, -0.002)
         self.assertGreater(min(v.co.y for v in cone.data.vertices[1:]), 0)
+        spot = self.projector.get_projector_spot(obj)
+        bpy.context.view_layer.update()
+        camera_pose = obj.matrix_world.copy()
+        light_pose = spot.matrix_world.copy()
+        cone_pose = cone.matrix_world.copy()
+        settings.body_rotation = (0, 0, 0)
+        bpy.context.view_layer.update()
+        self.assertAlmostEqual(body.rotation_euler.z, 0)
+        self.assertEqual(obj.matrix_world, camera_pose)
+        self.assertEqual(spot.matrix_world, light_pose)
+        self.assertEqual(cone.matrix_world, cone_pose)
         bpy.ops.projector.delete()
 
     def test_pu2010_series_optics(self):
