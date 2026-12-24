@@ -1,5 +1,7 @@
 __pycache__
-docs/
+docs/*
+!docs/EQUIPMENT_CATALOG.md
+!docs/ADDING_PROJECTORS.md
 builds/
 .vscode/
 *.zip

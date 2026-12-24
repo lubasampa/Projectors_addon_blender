@@ -32,44 +32,41 @@ Load your own images or videos and set custom resolutions to match your projecti
 Quickly assign random colors to distinguish multiple projectors in your scene.
 ![Random Color](/.github/gifs/random_color.gif)
 
-## Projector Body and Saved Models
-When creating a projector (`New`), the add-on opens a setup dialog where you can:
-* Choose body type:
-  * `No Body`
-  * `Default Body` (parametric box with length/depth/height)
-  * `Duplicate Active Object` (uses current active mesh as projector body copy)
-* Set beam origin and direction:
-  * `Emitter Offset` (where the projection starts from the body)
-  * `Emitter Rotation` (beam direction in local coordinates)
-* Projection cone preview:
-  * `Show Projection Cone` creates a frustum preview that follows throw ratio, lens shift and aspect ratio
-  * `Cone Length` controls only the cone depth
-  * While cone is enabled, projector spot light is disabled; disabling cone restores spot light
-* Save/reuse/delete projector models after projector creation:
-  * Use `Saved Models` section in the projector panel
-  * Save current setup with `Manufacturer` + `Model`
-  * Apply or delete saved models later
+## Equipment library (Blender 5.3)
 
-## Note
-* The manifest declares Blender 4.2.0 as the minimum supported version.
+Choose **Projector > New**, then select the model and lens. The offline library
+contains **17 Epson models** and **128 body/lens combinations**. See the
+[built-in equipment catalog](docs/EQUIPMENT_CATALOG.md) for all models, lens codes
+and manufacturer references.
 
-## Wiki
-* A growing [wiki](https://github.com/Ocupe/Projectors/wiki) to help users with this add-on. If you have problems or feel that something is missing, please feel free to request more content.
+- Drag the optical sliders within the selected lens's throw and shift limits.
+  The shift range responds to the other axis. Models without optical shift show a fixed value.
+- Use **Change Model or Lens** to update an instance. Each scene stores its applied
+  optical settings and body locally. The built-in meshes are included in the package.
+- Use **Show Projection Cone** for the frustum and screen measurements. The light
+  and cone start 2 mm forward of the catalog body's lens origin.
+- Use **Edit Array** to preview layout edits in the viewport. Confirm to keep the
+  layout or cancel to restore it.
+- Enable **Edit Library** for personal entries and overrides. Use **Export Equipment**
+  and **Import Equipment** to transfer those entries and their assets. Use
+  **Assign Library Equipment** to apply a built-in profile to a legacy projector.
+
+For repository changes, see [Add projectors to the built-in library](docs/ADDING_PROJECTORS.md).
+The guide is designed to be handed to another contributor or AI.
 
 ## Installation
-* Download the add-on ZIP from the latest [GitHub Release](https://github.com/lubasampa/Projectors_addon_blender/releases/latest).
-* Do not use GitHub's **Code** -> **Download ZIP** for installation, because that archive contains repository files used only for development.
-* Open Blender.
-* Go to the User Preferences in the Addon tab.
-* Click Install from File and choose the zip file you downloaded.
-* Activate the add-on by clicking on the checkbox.
+
+In Blender **5.3 or newer**, open **Edit > Preferences > Get Extensions**,
+choose **Install from Disk**, and select an add-on ZIP. Get the package from a
+[GitHub release](https://github.com/lubasampa/Projectors_addon_blender/releases/latest)
+or build it from this checkout using the command below. The available releases
+can differ from the catalog described in this checkout.
 
 ## Releases
-* The latest release represented in this repository is `v2026.12.20`.
-* The ZIP name is generated from the manifest version: `projector-2026.12.20.zip` for this version.
-* A push to `main` alone does not create a GitHub Release. The release workflow runs for a pushed tag matching `v*`, for example `v2026.12.20`, and attaches the generated ZIP to that release.
-* The source corresponding to a distributed release is available from the matching tag, for example:
-  `https://github.com/lubasampa/Projectors_addon_blender/tree/v2026.12.20`.
+
+The build script names the package from the manifest version. Tagged releases use
+a matching `v<version>` tag. See [AGENTS.md](AGENTS.md) for the authorized push
+destination and the steps for enabling the repository's local push guard.
 
 ## Credits and source
 
