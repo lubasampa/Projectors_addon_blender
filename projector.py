@@ -388,6 +388,23 @@ def _queue_projector_cone_refresh(projector):
 
 
 @persistent
+def _refresh_calibrated_beams_on_load(_):
+    # Saved cones store mesh and transform data from the add-on that created them.
+    refreshed = set()
+    for scene in bpy.data.scenes:
+        with bpy.context.temp_override(scene=scene):
+            for projector in tuple(_iter_projector_objects(scene)):
+                if projector in refreshed or not projector.is_editable:
+                    continue
+                spec = equipment.profile(projector)
+                if spec and ("wall_table_mm" in spec or equipment.reverse_projection(spec)):
+                    scene.view_layers[0].update()
+                    _place_optical_camera(projector, spec)
+                    _refresh_projector_derived_state(projector)
+                    refreshed.add(projector)
+
+
+@persistent
 def _ensure_duplicated_projectors_are_independent(scene, depsgraph=None):
     global _PROJECTOR_DUPLICATE_HANDLER_RUNNING
     if _PROJECTOR_DUPLICATE_HANDLER_RUNNING:
@@ -406,9 +423,16 @@ def _ensure_duplicated_projectors_are_independent(scene, depsgraph=None):
 
         for projector in projectors:
             _ensure_projector_hierarchy(projector)
-            if equipment.profile(projector):
+            spec = equipment.profile(projector)
+            if spec:
+                if ("optical_camera_basis" not in projector
+                        and ("wall_table_mm" in spec or equipment.reverse_projection(spec))):
+                    _place_optical_camera(projector, spec)
+                    _queue_projector_cone_refresh(projector)
                 equipment.apply_slider_edits(projector)
-                _align_catalog_beam(projector, get_projector_spot(projector), scene)
+                moved = _align_catalog_beam(projector, get_projector_spot(projector), scene)
+                if moved and "wall_table_mm" in equipment.profile(projector):
+                    _queue_projector_cone_refresh(projector)
             instance_id = projector.get(PROJECTOR_INSTANCE_TAG)
             is_new_instance = not instance_id or instance_id in used_ids
             has_duplicated_id = instance_id and instance_counts.get(instance_id, 0) > 1
@@ -998,6 +1022,7 @@ def _apply_body(projector, proj_settings):
     if projector is None:
         return
 
+    _apply_wall_mount(projector, proj_settings)
     body = get_projector_body(projector)
     body_type = 'SELECTED_OBJECT' if equipment.profile(projector) else proj_settings.body_type
 
@@ -1030,12 +1055,88 @@ def _apply_body(projector, proj_settings):
     if body:
         body.location = Vector(proj_settings.body_offset)
         body.rotation_euler = Euler(proj_settings.body_rotation, 'XYZ')
+        if "optical_camera_basis" in projector:
+            body.matrix_parent_inverse = _optical_basis(equipment.profile(projector)).inverted()
         body.hide_render = False
         body.hide_viewport = False
 
 
 def update_body(proj_settings, context):
     _apply_body(proj_settings.id_data, proj_settings)
+
+
+def _optical_basis(spec):
+    if spec and "wall_table_mm" in spec:
+        offset = Vector(equipment.WALL_LENS_EXIT)
+        offset.z -= equipment.WALL_BEAM_CLEARANCE_M
+        return Matrix.Translation(offset)
+    if equipment.reverse_projection(spec):
+        return Matrix.Translation((0, 0, .002)) @ Matrix.Rotation(math.pi, 4, 'Y')
+    return Matrix.Identity(4)
+
+
+def _place_optical_camera(projector, spec, *, pose_is_optical=False):
+    old = Matrix(projector.get("optical_camera_basis", Matrix.Identity(4)))
+    basis = _optical_basis(spec)
+    if old != basis and not pose_is_optical:
+        projector.matrix_basis = projector.matrix_basis @ old.inverted() @ basis
+    if basis != Matrix.Identity(4) or "optical_camera_basis" in projector:
+        projector["optical_camera_basis"] = [list(row) for row in basis]
+
+
+def get_wall_mount(projector):
+    return next((child for child in projector.children if child.get("projector_wall_mount")), None)
+
+
+def _apply_wall_mount(projector, settings):
+    spec = equipment.profile(projector)
+    mount = get_wall_mount(projector)
+    if not spec or "wall_table_mm" not in spec or spec.get("unmounted"):
+        if mount:
+            bpy.data.objects.remove(mount, do_unlink=True)
+        if spec and spec.get("unmounted"):
+            projector["last_wall_distance_mm"] = settings.wall_distance_mm
+        return
+    if mount is None:
+        mesh = equipment.asset_mesh(equipment.WALL_MOUNT_ASSET)
+        mount = bpy.data.objects.new("Projector.WallMount", mesh)
+        mount["projector_wall_mount"] = True
+        mount.hide_select = True
+        mount.parent = projector
+        projector.users_collection[0].objects.link(mount)
+    mount.location.z = (equipment.WALL_DISTANCE_REFERENCE_MM - settings.wall_distance_mm) / 1000
+    mount.matrix_parent_inverse = _optical_basis(spec).inverted()
+
+
+def update_wall_distance(settings, context):
+    projector = settings.id_data
+    spec = equipment.profile(projector)
+    if not spec or "wall_table_mm" not in spec:
+        return
+    distance = equipment.clamp(settings.wall_distance_mm, equipment.wall_distance_range(spec))
+    settings["wall_distance_mm"] = float(distance)
+    mount = get_wall_mount(projector)
+    if spec.get("unmounted"):
+        previous = projector.get("last_wall_distance_mm", distance)
+        projector.location += projector.matrix_basis.to_3x3() @ Vector((0, 0, (distance - previous) / 1000))
+    elif mount is not None:
+        new_offset = (equipment.WALL_DISTANCE_REFERENCE_MM - distance) / 1000
+        delta = mount.location.z - new_offset
+        # The camera is the optical origin. Counter its travel on the fixed rail.
+        projector.location += projector.matrix_basis.to_3x3() @ Vector((0, 0, delta))
+    _apply_wall_mount(projector, settings)
+    _apply_throw_ratio_to_projector(projector, settings)
+
+
+def _wall_frame(projector):
+    """Return the screen width, height, center Y and optical distance in CAD metres."""
+    spec = equipment.profile(projector)
+    if spec and "wall_table_mm" in spec:
+        distance = projector.proj_settings.wall_distance_mm
+        width, height, drop = equipment.wall_projection(spec, distance)
+        center_y = equipment.WALL_HOLE_ABOVE_LENS_MM / 1000 - drop - height / 2
+        return width, height, center_y, (distance + equipment.WALL_REAR_TO_LENS_MM) / 1000
+    return None
 
 
 def _apply_emitter_transform(projector, proj_settings):
@@ -1051,17 +1152,36 @@ def _apply_emitter_transform(projector, proj_settings):
 
 def _align_catalog_beam(projector, spot, scene):
     # Clear the lens surface by a physical distance along the optical axis.
-    forward = spot.rotation_euler.to_matrix() @ Vector((0, 0, -1))
+    spec = equipment.profile(projector)
+    rotation = Euler(projector.proj_settings.emitter_rotation, 'XYZ')
+    if equipment.reverse_projection(spec):
+        rotation = (rotation.to_matrix() @ Matrix.Rotation(math.pi, 3, 'Y')).to_euler('XYZ')
+    forward = rotation.to_matrix() @ Vector((0, 0, -1))
     axis_scale = (projector.matrix_world.to_3x3() @ forward).length
     if axis_scale <= 0:
         return
     location = Vector(projector.proj_settings.emitter_offset)
-    location += forward * (_meters_to_scene_units(0.002, scene) / axis_scale)
+    mounted = "wall_table_mm" in spec
+    if mounted:
+        location += Vector(equipment.WALL_LENS_EXIT)
+    clearance = (equipment.WALL_BEAM_CLEARANCE_M if mounted else
+                 _meters_to_scene_units(0.002, scene) / axis_scale)
+    location += forward * clearance
+    if mounted or equipment.reverse_projection(spec):
+        location = Vector(projector.proj_settings.emitter_offset)
+        rotation = Euler(projector.proj_settings.emitter_rotation, 'XYZ')
+    changed = (spot.location - location).length > 1e-6
     if spot.location != location:
         spot.location = location
+    if spot.rotation_euler != rotation:
+        spot.rotation_euler = rotation
     cone = get_projector_cone(projector)
-    if cone and cone.location != location:
-        cone.location = location
+    if cone:
+        if cone.location != location:
+            cone.location = location
+        if cone.rotation_euler != rotation:
+            cone.rotation_euler = rotation
+    return changed
 
 
 def update_emitter_transform(proj_settings, context):
@@ -1172,6 +1292,9 @@ def _projection_screen_metrics(projector, proj_settings):
     length_m = _cone_length_meters(proj_settings)
     width_m = length_m / throw_ratio if length_m > 0.0 else 0.0
     height_m = width_m / aspect if width_m > 0.0 else 0.0
+    wall = _wall_frame(projector)
+    if wall:
+        width_m, height_m = wall[:2]
     area_m2 = width_m * height_m
     lumens = max(float(proj_settings.power), 0.0)
     lux = lumens / area_m2 if area_m2 > 0.0 else 0.0
@@ -1262,6 +1385,9 @@ def _apply_projection_cone(projector, proj_settings):
     aspect = max(res_w / max(res_h, 1.0), 0.01)
     throw_ratio = max(proj_settings.throw_ratio, 0.1)
     length_m = _normalize_cone_length_property(proj_settings)
+    wall = _wall_frame(projector)
+    if wall:
+        length_m = wall[3] + equipment.WALL_LENS_EXIT[2] - equipment.WALL_BEAM_CLEARANCE_M
     if length_m <= 0.0:
         _remove_all_projector_cones(projector)
         _remove_all_projector_cone_infos(projector)
@@ -1272,6 +1398,11 @@ def _apply_projection_cone(projector, proj_settings):
     height = width / aspect
     shift_x = (proj_settings.h_shift / 100.0) * width
     shift_y = ((proj_settings.v_shift + equipment.vertical_offset(projector, throw_ratio)) / 100.0) * height
+    if wall:
+        width, height, shift_y, optical_distance = wall
+        exit_x, exit_y, exit_z = equipment.WALL_LENS_EXIT
+        shift_x, shift_y = -exit_x, shift_y - exit_y
+        length = optical_distance + exit_z - equipment.WALL_BEAM_CLEARANCE_M
     mesh = _create_projection_cone_mesh(
         '_Projector.ConeMesh',
         width=width,
@@ -1355,14 +1486,24 @@ def _apply_lens_shift_to_projector(projector, proj_settings):
 
     w, h = _get_resolution_for_projector(projector, proj_settings)
     inverted_aspect_ratio = h/w
+    wall = _wall_frame(projector)
+    if wall:
+        width, height, center_y, distance = wall
+        v_shift = center_y / height
+        inverted_aspect_ratio = height / width
 
     cam = projector
-    cam.data.shift_x = h_shift
-    cam.data.shift_y = v_shift * inverted_aspect_ratio
 
     spot = get_projector_spot(projector)
     if spot is None:
         return
+    if wall:
+        exit_x, exit_y, exit_z = equipment.WALL_LENS_EXIT
+        throw_ratio = (distance + exit_z - equipment.WALL_BEAM_CLEARANCE_M) / width
+        h_shift = -exit_x / width
+        v_shift = (center_y - exit_y) / height
+    cam.data.shift_x = h_shift
+    cam.data.shift_y = v_shift * inverted_aspect_ratio
     nodes = spot.data.node_tree.nodes['Group'].node_tree.nodes
     if bpy.app.version < (2, 81):
         nodes['Mapping.001'].translation[0] = h_shift / throw_ratio
@@ -1377,6 +1518,9 @@ def _apply_throw_ratio_to_projector(projector, proj_settings):
         return
     throw_ratio = max(proj_settings.throw_ratio, 0.001)
     distance = 1
+    wall = _wall_frame(projector)
+    if wall:
+        throw_ratio = (wall[3] + equipment.WALL_LENS_EXIT[2] - equipment.WALL_BEAM_CLEARANCE_M) / wall[0]
     alpha = math.atan((distance/throw_ratio)*.5) * 2
     projector.data.lens_unit = 'FOV'
     projector.data.angle = alpha
@@ -1393,6 +1537,10 @@ def _apply_throw_ratio_to_projector(projector, proj_settings):
     if spot is None:
         return
     nodes = spot.data.node_tree.nodes['Group'].node_tree.nodes
+    if wall:
+        width, height, _, optical_distance = wall
+        throw_ratio = (optical_distance + equipment.WALL_LENS_EXIT[2] - equipment.WALL_BEAM_CLEARANCE_M) / width
+        inverted_aspect_ratio = height / width
     if bpy.app.version < (2, 81):
         nodes['Mapping.001'].scale[0] = 1 / throw_ratio
         nodes['Mapping.001'].scale[1] = 1 / throw_ratio * inverted_aspect_ratio
@@ -1919,6 +2067,8 @@ class PROJECTOR_OT_create_projector(Operator):
                 return {'CANCELLED'}
             mesh = equipment.body_mesh(spec)
             projector = create_projector(context)
+            if "wall_table_mm" in spec:
+                projector.rotation_euler.rotate_axis('X', math.pi / 2)
             init_projector(projector.proj_settings, context)
             equipment.install(projector, spec, mesh)
             projector.name = f"Projector {spec['model']}"
@@ -2056,6 +2206,9 @@ def _model_data_from_projector(projector):
     if equipment.profile(projector):
         data['equipment'] = projector[equipment.PROFILE]
         data['equipment_mesh'] = body.data.name
+        data['pose_is_optical'] = "optical_camera_basis" in projector
+        if _wall_frame(projector):
+            data['wall_distance_mm'] = settings.wall_distance_mm
         return data
 
     # Persist the current configured body geometry, not only defaults.
@@ -2856,7 +3009,9 @@ def _restore_body_from_model_data(projector, model_data, source_body_obj=None, o
     if model_data.get('equipment'):
         settings = projector.proj_settings
         equipment.install(projector, json.loads(model_data['equipment']),
-                          bpy.data.meshes.get(model_data['equipment_mesh']))
+                          bpy.data.meshes.get(model_data['equipment_mesh']),
+                          wall_distance_mm=model_data.get('wall_distance_mm'),
+                          pose_is_optical=model_data.get('pose_is_optical', False))
         settings.throw_ratio = model_data['throw_ratio']
         settings.h_shift = model_data['h_shift']
         settings.v_shift = model_data['v_shift']
@@ -3370,6 +3525,13 @@ class PROJECTOR_OT_delete_projector(Operator):
 
 
 class ProjectorSettings(bpy.types.PropertyGroup):
+    wall_distance_mm: bpy.props.FloatProperty(
+        name='Wall Distance (mm)',
+        description='Distance from the back of the projector to the wall',
+        default=equipment.WALL_DISTANCE_REFERENCE_MM,
+        min=0.0,
+        precision=1,
+        update=update_wall_distance)
     throw_ratio: bpy.props.FloatProperty(
         name="Throw Ratio",
         soft_min=0.4, soft_max=3,
@@ -3491,9 +3653,13 @@ def register():
         type=ProjectorSettings)
     if _ensure_duplicated_projectors_are_independent not in bpy.app.handlers.depsgraph_update_post:
         bpy.app.handlers.depsgraph_update_post.append(_ensure_duplicated_projectors_are_independent)
+    if _refresh_calibrated_beams_on_load not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_refresh_calibrated_beams_on_load)
 
 
 def unregister():
+    if _refresh_calibrated_beams_on_load in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(_refresh_calibrated_beams_on_load)
     if _ensure_duplicated_projectors_are_independent in bpy.app.handlers.depsgraph_update_post:
         bpy.app.handlers.depsgraph_update_post.remove(_ensure_duplicated_projectors_are_independent)
     if hasattr(bpy.types.Object, 'proj_settings'):

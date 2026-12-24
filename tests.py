@@ -163,19 +163,26 @@ class TestEquipment(unittest.TestCase):
         self.assertEqual(set(model for model,lens in specs), {
             "EB-PU2220B", "EB-PU2216B", "EB-PU2213B", "EB-PU2010B", "EB-PU1008B", "EB-PU1007W",
             "EB-L695SE", "EB-L690SU", "EB-L690U", "EB-L790U", "EB-L795SE", "EB-L895E", "EB-815E",
-            "EB-L210SF", "EB-L210W", "EB-L260F", "EB-L270F"})
-        self.assertEqual(len(specs), 128)
+            "EB-L210SF", "EB-L210W", "EB-L260F", "EB-L270F", "EB-760Wi", "EB-770Fi",
+            "EB-760Wi (No Mount)", "EB-770Fi (No Mount)"})
+        self.assertEqual(len(specs), 132)
         material_counts = {"x02.blend": 8, "front.blend": 11, "pu10-front.blend": 7,
                            "pu10-x01.blend": 14, "pu20-x02.blend": 15, "eb-l695se.blend": 8,
                            "eb-l690su.blend": 15, "eb-l690u.blend": 15, "eb-l790u.blend": 15,
                            "eb-l795se.blend": 12, "eb-l895e.blend": 12, "eb-815e.blend": 8,
-                           "eb-l210sf.blend": 0, "eb-l200.blend": 0}
+                           "eb-l210sf.blend": 0, "eb-l200.blend": 0, "eb-bl700-body.blend": 67,
+                           "eb-bl700-unmounted.blend": 67}
         for (model,lens),spec in specs.items():
             with self.subTest(model=model,lens=lens):
                 obj = self.create(model,lens)
                 body = self.projector.get_projector_body(obj)
                 self.assertEqual(tuple(body.location),(0,0,0))
-                self.assertAlmostEqual(self.projector.get_projector_spot(obj).location.z, -0.002)
+                spot = self.projector.get_projector_spot(obj)
+                if "wall_table_mm" in spec:
+                    self.assertAlmostEqual(spot.location.x, 0)
+                    self.assertAlmostEqual(spot.location.z, 0)
+                else:
+                    self.assertAlmostEqual(spot.location.z, 0 if model == "EB-815E" else -.002)
                 self.assertEqual(body.data.get("projector_asset"),spec["asset"])
                 self.assertEqual(len(body.material_slots), material_counts[spec["asset"]])
                 if material_counts[spec["asset"]]:
@@ -216,7 +223,85 @@ class TestEquipment(unittest.TestCase):
             self.assertAlmostEqual(self.projector.get_projector_cone(obj).location.z, -0.002)
             bpy.ops.projector.delete()
 
+    def test_brightlink_wall_distance(self):
+        from mathutils import Vector
+
+        for model, row in (
+            ("EB-760Wi", (294, 2.154, 1.346, .290, 229)),
+            ("EB-770Fi", (271, 2.214, 1.245, .307, 208)),
+        ):
+            distance, width, height, drop, nearest = row
+            with self.subTest(model=model):
+                obj = self.create(model, "Integrated")
+                settings = obj.proj_settings
+                settings.projection_cone_enabled = True
+                mount = self.projector.get_wall_mount(obj)
+                body = self.projector.get_projector_body(obj)
+                bpy.context.view_layer.update()
+                initial_mount = mount.matrix_world.copy()
+                initial_body = body.matrix_world.translation.copy()
+                axis = obj.matrix_world.to_3x3() @ Vector((0, 0, 1))
+                initial_distance = settings.wall_distance_mm
+                settings.wall_distance_mm = distance
+                bpy.context.view_layer.update()
+                self.assertLess((mount.matrix_world.translation - initial_mount.translation).length, 1e-6)
+                travel = body.matrix_world.translation - initial_body
+                self.assertLess((travel - axis * (distance - initial_distance) / 1000).length, 1e-6)
+                cone = self.projector.get_projector_cone(obj)
+                self.assertEqual(cone.display_type, 'TEXTURED')
+                self.assertAlmostEqual(obj.data.display_size, 1)
+                vertices = [v.co for v in cone.data.vertices[1:]]
+                self.assertAlmostEqual(max(v.x for v in vertices) - min(v.x for v in vertices), width, places=5)
+                self.assertAlmostEqual(max(v.y for v in vertices) - min(v.y for v in vertices), height, places=5)
+                self.assertAlmostEqual(max(v.y for v in vertices) + cone.location.y, .043 - drop - .002, places=5)
+                self.assertAlmostEqual((max(v.x for v in vertices) + min(v.x for v in vertices)) / 2
+                                       + cone.location.x, .05, places=5)
+                self.assertLess((cone.matrix_world.translation - obj.matrix_world.translation).length, 1e-6)
+                origin_in_body = body.matrix_world.inverted() @ obj.matrix_world.translation
+                self.assertAlmostEqual(origin_in_body.x, -.05, places=5)
+                self.assertAlmostEqual(vertices[0].z + cone.location.z, -(distance + 302.5) / 1000, places=5)
+                spot = self.projector.get_projector_spot(obj)
+                mapping = spot.data.node_tree.nodes["Group"].node_tree.nodes["Mapping.001"]
+                self.assertAlmostEqual(mapping.inputs["Scale"].default_value[0] * -vertices[0].z, width, places=5)
+                snapshot = self.projector._model_data_from_projector(obj)
+                settings.wall_distance_mm = 0
+                self.assertEqual(settings.wall_distance_mm, nearest)
+                settings.wall_distance_mm = 700
+                self.assertEqual(settings.wall_distance_mm, 523)
+                self.projector._apply_model_to_projector(obj, snapshot)
+                self.projector._restore_body_from_model_data(obj, snapshot)
+                self.assertEqual(settings.wall_distance_mm, distance)
+                self.assertIsNotNone(self.projector.get_wall_mount(obj))
+                self.eq.install(obj, self.eq.records()["EB-815E", "Integrated"])
+                self.assertIsNone(self.projector.get_wall_mount(obj))
+                bpy.ops.projector.delete()
+
+    def test_unmounted_brightlink_bodies(self):
+        for model in ("EB-760Wi", "EB-770Fi"):
+            obj = self.create(model, "Integrated")
+            self.assertIsNotNone(self.projector.get_wall_mount(obj))
+            variant = self.eq.records()[model + " (No Mount)", "Integrated"]
+            self.eq.install(obj, variant)
+            bpy.context.view_layer.update()
+            self.assertIsNone(self.projector.get_wall_mount(obj))
+            body = self.projector.get_projector_body(obj)
+            self.assertAlmostEqual(body.dimensions.x, .357, places=3)
+            self.assertAlmostEqual(body.dimensions.z, .395, places=3)
+            self.assertLess(body.dimensions.y, .17)
+            obj.proj_settings.projection_cone_enabled = True
+            obj.proj_settings.wall_distance_mm = 300
+            bpy.context.view_layer.update()
+            spot = self.projector.get_projector_spot(obj)
+            cone = self.projector.get_projector_cone(obj)
+            self.assertLess((spot.matrix_world.translation - cone.matrix_world.translation).length, 1e-6)
+            self.assertAlmostEqual((body.matrix_world.inverted() @ spot.matrix_world.translation).x, -.05)
+            self.eq.install(obj, self.eq.records()[model, "Integrated"])
+            self.assertIsNotNone(self.projector.get_wall_mount(obj))
+            bpy.ops.projector.delete()
+
     def test_815e_ultra_short_throw(self):
+        from mathutils import Vector
+
         obj = self.create("EB-815E", "Integrated")
         settings = obj.proj_settings
         self.assertEqual(settings.power, 5000)
@@ -228,7 +313,14 @@ class TestEquipment(unittest.TestCase):
         self.assertAlmostEqual(obj.data.shift_y, 0.646 * 1080 / 1920)
         settings.projection_cone_enabled = True
         cone = self.projector.get_projector_cone(obj)
-        self.assertAlmostEqual(cone.location.z, -0.002)
+        self.assertEqual(cone.display_type, 'TEXTURED')
+        self.assertAlmostEqual(obj.data.display_size, 1)
+        self.assertAlmostEqual(cone.location.z, 0)
+        bpy.context.view_layer.update()
+        self.assertGreater((obj.matrix_world.to_3x3() @ Vector((0, 0, -1))).z, .999)
+        self.assertEqual(cone.matrix_world, obj.matrix_world)
+        spot = self.projector.get_projector_spot(obj)
+        self.assertEqual(spot.location, cone.location)
         self.assertGreater(min(v.co.y for v in cone.data.vertices[1:]), 0)
         bpy.ops.projector.delete()
 

@@ -48,6 +48,12 @@ class PROJECTOR_PT_projector_settings(Panel):
                 controls = [("throw_ratio", "Throw Ratio", spec["throw"]),
                             ("h_shift", "Horizontal Shift (%)", equipment.axis_range(spec["region"], 0, proj_settings.v_shift)),
                             ("v_shift", "Vertical Shift (%)", equipment.axis_range(spec["region"], 1, proj_settings.h_shift))]
+                if "wall_table_mm" in spec:
+                    nearest, farthest = equipment.wall_distance_range(spec)
+                    box.prop(proj_settings, "wall_distance_mm", text=f"Wall Distance ({nearest}–{farthest} mm)")
+                    width, height, _ = equipment.wall_projection(spec, proj_settings.wall_distance_mm)
+                    box.label(text=f"Image: {width * 1000:.0f} × {height * 1000:.0f} mm")
+                    controls = ()
                 for prop, label, (low, high) in controls:
                     row = box.row()
                     row.enabled = high - low > 0.00001
@@ -76,9 +82,12 @@ class PROJECTOR_PT_projector_settings(Panel):
                     row.prop(proj_settings, 'body_dimensions', text='Size')
                 body_box.prop(proj_settings, 'body_offset')
                 body_box.prop(proj_settings, 'body_rotation')
-            body_box.prop(proj_settings, 'projection_cone_enabled')
+            cone_row = body_box.row()
+            cone_row.use_property_split = False
+            cone_row.prop(proj_settings, 'projection_cone_enabled')
             if proj_settings.projection_cone_enabled:
-                body_box.prop(proj_settings, 'projection_cone_length')
+                if not spec or "wall_table_mm" not in spec:
+                    body_box.prop(proj_settings, 'projection_cone_length')
                 body_box.prop(proj_settings, 'projection_info_enabled')
             row_cone = body_box.row(align=True)
             row_cone.operator('projector.export_projection_cone', text='Copy This Cone')

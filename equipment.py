@@ -13,12 +13,14 @@ from contextlib import contextmanager
 import bpy
 
 ASSETS = Path(__file__).parent / "assets"
+UNMOUNTED_BRIGHTLINK_ASSET = "eb-bl700-unmounted.blend"
 BUILTIN_ASSETS = {"front.blend", "x02.blend", "pu10-front.blend", "pu20-x02.blend", "pu10-x01.blend"}
 INTEGRATED = json.loads((ASSETS / "integrated.json").read_text(encoding="utf8"))
 BUILTIN_ASSETS.update(
     spec.get("asset", model.lower() + ".blend") for model, spec in INTEGRATED["models"].items()
 )
 PROFILE = "projector_equipment_v2"
+BUILTIN_ASSETS.add(UNMOUNTED_BRIGHTLINK_ASSET)
 _records = {}
 _enum_strings = {}
 
@@ -40,6 +42,9 @@ def builtin_records():
                       asset=model.lower() + ".blend", rotation=[90, 0, 180], revision=1)
         record.update(optics)
         yield record
+        if model in {"EB-760Wi", "EB-770Fi"}:
+            yield dict(record, model=f"{model} (No Mount)", asset=UNMOUNTED_BRIGHTLINK_ASSET,
+                       unmounted=True, wall_long_mount_row=0)
 
 
 def _family_records(data):
@@ -129,6 +134,34 @@ def axis_range(points, axis, other):
 
 def clamp(value, bounds):
     return max(bounds[0], min(bounds[1], value))
+
+
+WALL_MOUNT_ASSET = "eb-bl700-mount.blend"
+# The supplied CAD depicts the long mounting position on the ELPMB62.
+WALL_DISTANCE_REFERENCE_MM = 462.724
+WALL_REAR_TO_LENS_MM = 328.5
+WALL_HOLE_ABOVE_LENS_MM = 43.0
+WALL_BEAM_CLEARANCE_M = 0.008
+WALL_LENS_EXIT = (-0.05, 0.002, -0.018)
+
+
+def reverse_projection(spec):
+    return spec and spec["model"] == "EB-815E" and spec["asset"] == "eb-815e.blend"
+
+
+def wall_distance_range(spec):
+    rows = spec["wall_table_mm"]
+    return rows[spec["wall_long_mount_row"]][0], rows[-1][0]
+
+
+def wall_projection(spec, distance_mm):
+    """Interpolate Epson's native-aspect width, height and top-edge drop."""
+    rows = spec["wall_table_mm"]
+    for left, right in zip(rows, rows[1:]):
+        if distance_mm <= right[0]:
+            fraction = clamp((distance_mm - left[0]) / (right[0] - left[0]), (0, 1))
+            return tuple((a + fraction * (b - a)) / 1000 for a, b in zip(left[1:], right[1:]))
+    return tuple(value / 1000 for value in rows[-1][1:])
 
 
 def vertical_offset(projector, throw_ratio):
@@ -384,7 +417,10 @@ def manage(pair, action):
 
 
 def body_mesh(spec):
-    name = spec["asset"]
+    return asset_mesh(spec["asset"])
+
+
+def asset_mesh(name):
     # Reuse embedded data, including when reopening on another machine.
     for mesh in bpy.data.meshes:
         if mesh.get("projector_asset") == name:
@@ -409,7 +445,7 @@ def append_mesh(path, name):
     return mesh
 
 
-def install(obj, spec, mesh=None):
+def install(obj, spec, mesh=None, *, wall_distance_mm=None, pose_is_optical=False):
     from . import projector as p
 
     mesh = mesh if mesh is not None else body_mesh(spec)
@@ -417,9 +453,15 @@ def install(obj, spec, mesh=None):
     obj["projector_equipment_mesh"] = mesh
     s = obj.proj_settings
     obj[PROFILE] = json.dumps(spec, sort_keys=True)
+    p._place_optical_camera(obj, spec, pose_is_optical=pose_is_optical)
     body = p.get_projector_body(obj) or p._ensure_default_body(obj)
     old = body.data
     body.data = mesh
+    if "wall_table_mm" in spec:
+        if wall_distance_mm is not None:
+            s["wall_distance_mm"] = float(clamp(wall_distance_mm, wall_distance_range(spec)))
+        elif not previous or "wall_table_mm" not in previous:
+            s["wall_distance_mm"] = WALL_DISTANCE_REFERENCE_MM
     if old != mesh and old.users == 0:
         bpy.data.meshes.remove(old)
     s.body_type = "SELECTED_OBJECT"
@@ -459,4 +501,7 @@ def install(obj, spec, mesh=None):
     s.h_shift = h
     s.v_shift = v
     constrain(s)
+    if ("wall_table_mm" in spec and wall_distance_mm is None
+            and previous and "wall_table_mm" in previous):
+        p.update_wall_distance(s, None)
     p._refresh_projector_derived_state(obj)

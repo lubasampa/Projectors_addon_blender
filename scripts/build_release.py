@@ -14,7 +14,7 @@ REQUIRED_DISTRIBUTION_FILES = (
     "LICENSE", "CREDITS.md", "assets/catalog.json", "assets/front.blend", "assets/x02.blend",
     "assets/pu2010.json", "assets/pu1000.json", "assets/pu10-front.blend",
     "assets/pu20-x02.blend", "assets/pu10-x01.blend",
-    "assets/integrated.json",
+    "assets/integrated.json", "assets/eb-bl700-mount.blend", "assets/eb-bl700-unmounted.blend",
     *("assets/" + spec.get("asset", model.lower() + ".blend") for model, spec in
       json.loads((ROOT_DIR / "assets/integrated.json").read_text(encoding="utf8"))["models"].items()),
 )

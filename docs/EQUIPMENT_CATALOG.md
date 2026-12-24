@@ -1,6 +1,6 @@
 # Built-in equipment catalog
 
-The checkout contains **17 Epson models** and **128 body/lens combinations**.
+The checkout contains **19 Epson models** and **132 catalog combinations**, including two additional unmounted configurations.
 The list covers factory entries shipped with the source catalog. Personal entries are stored in the Blender user configuration.
 
 ## Integrated lenses
@@ -8,6 +8,10 @@ The list covers factory entries shipped with the source catalog. Personal entrie
 | Projector | Nominal lumens | Native panel | Throw ratio | Optical shift | Body asset |
 | --- | ---: | --- | --- | --- | --- |
 | EB-815E | 5,000 | 1920 × 1080 | 0.16–0.22 | Fixed | `eb-815e.blend` |
+| EB-760Wi | 4,100 | 1280 × 800 | Table-based wall placement | Fixed | `eb-bl700-body.blend` |
+| EB-760Wi (No Mount) | 4,100 | 1280 × 800 | Table-based placement | Fixed | `eb-bl700-unmounted.blend` |
+| EB-770Fi (No Mount) | 4,100 | 1920 × 1080 | Table-based placement | Fixed | `eb-bl700-unmounted.blend` |
+| EB-770Fi | 4,100 | 1920 × 1080 | Table-based wall placement | Fixed | `eb-bl700-body.blend` |
 | EB-L210SF | 4,000 | 1920 × 1080 | 0.45–0.61 | Fixed | `eb-l210sf.blend` |
 | EB-L210W | 4,500 | 1280 × 800 | 1.41–2.26 | Fixed | `eb-l200.blend` |
 | EB-L260F | 4,600 | 1920 × 1080 | 1.32–2.12 | Fixed | `eb-l200.blend` |
@@ -18,6 +22,8 @@ The list covers factory entries shipped with the source catalog. Personal entrie
 | EB-L790U | 7,300 | 1920 × 1200 | 1.35–2.2 | H ±20%, V ±50% (coupled) | `eb-l790u.blend` |
 | EB-L795SE | 7,000 | 1920 × 1200 | 0.79–1.36 | H ±20%, V ±50% (coupled) | `eb-l795se.blend` |
 | EB-L895E | 8,000 | 1920 × 1200 | 1.35–2.2 | H ±20%, V ±50% (coupled) | `eb-l895e.blend` |
+
+The BrightLink models share Epson's CAD for the ELPMB62 mount. **Wall Distance (mm)** measures from the rear of the projector to the wall, assuming the projection surface is flush with it. The supplied CAD depicts the long mounting position, which the Epson guide specifies from 90 inches diagonal. The control covers 229–523 mm for the EB-760Wi and 208–523 mm for the EB-770Fi. It interpolates image width, height and top-edge drop from the native-aspect metric tables on pages 35 and 44. The lens exit and lower mounting-hole height were estimated from the CAD. [Epson ELPMB62 installation guide](https://files.support.epson.com/docid/cpd5/cpd58124.pdf#page=28)
 
 ## Interchangeable lenses
 

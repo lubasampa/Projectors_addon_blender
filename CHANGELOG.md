@@ -4,6 +4,16 @@ All notable changes to this modified version are documented here.
 
 ## [Unreleased]
 
+- Add unmounted variants of the BrightLink EB-760Wi and EB-770Fi alongside the wall-mounted models.
+
+- Align the optical camera, projection light and cone mesh at the same lens exit for the BrightLink projectors and EB-815E.
+
+- Align the BrightLink beams with the offset lens exit and direct the EB-815E beam toward the rear.
+- Update saved BrightLink and EB-815E beams when opening existing Blender scenes.
+- Use the standard filled projection cone for the EB-760Wi, EB-770Fi and EB-815E.
+
+- Add the Epson BrightLink EB-760Wi and EB-770Fi with the ELPMB62 wall mount, an adjustable rail, and screen dimensions from Epson's placement tables.
+
 - Add Epson EB-L210W, EB-L260F and EB-L270F with their native optical settings and a shared embedded body.
 
 - Add the Epson PowerLite EB-L210SF with its embedded body and zoom-dependent upward projection offset.
