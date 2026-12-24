@@ -5,6 +5,8 @@
 This repository is a Blender add-on. Core Python modules live at the root:
 
 - `projector.py`: projector data model, operators, materials, bodies, cones, arrays, and saved models.
+- `equipment.py` and `equipment_ui.py`: equipment catalog, optical constraints, and library editor.
+- `assets/`: built-in optical profiles and self-contained Blender mesh libraries.
 - `ui.py`: Blender panels and user-interface integration.
 - `operators.py` and `helper.py`: supporting operators and shared utilities.
 - `__init__.py`: add-on registration entry point.
@@ -12,6 +14,9 @@ This repository is a Blender add-on. Core Python modules live at the root:
 - `blender_manifest.toml`: add-on metadata, version, license, and build exclusions.
 - `scripts/build_release.py`: clean ZIP builder.
 - `.github/gifs/`: README media; `.github/workflows/`: package and release automation.
+
+See [the built-in catalog](docs/EQUIPMENT_CATALOG.md) for model coverage and
+[the model onboarding guide](docs/ADDING_PROJECTORS.md) before editing the factory library.
 
 ## Build, Test, and Development Commands
 
@@ -30,7 +35,7 @@ Run the Blender test suite with a compatible Blender executable, for example:
 blender --background --python tests.py
 ```
 
-The add-on currently requires Blender 4.2.0 or newer according to the manifest. Test changes in
+The add-on currently requires Blender 5.3.0 or newer according to the manifest. Test changes in
 Blender when possible; this repository does not define a separate coverage threshold.
 
 ## Coding Style & Naming Conventions
@@ -55,3 +60,16 @@ include validation performed, and include Blender screenshots or recordings for 
 Update `CHANGELOG.md` in English. Releases are created by pushing a matching tag such as
 `v2026.5.3`; the tag version should match `blender_manifest.toml`. Never publish a release or push
 remote changes without explicit authorization.
+
+### Golden rule for pushes involving main
+
+The only permitted destination for publishing local `main` or updating a remote
+`main` is `refs/heads/main` on
+[lubasampa/Projectors_addon_blender](https://github.com/lubasampa/Projectors_addon_blender).
+Before any authorized push, check the resolved push URL with
+`git remote get-url --push --all origin`. For an authorized update from local
+`main`, use `git push origin refs/heads/main:refs/heads/main`.
+
+Enable the tracked pre-push guard in each clone with
+`git config --local core.hooksPath .github/githooks`. Keep the guard enabled
+when pushing. A local hook applies in the clones where it is configured.

@@ -1,0 +1,19 @@
+#!/bin/sh
+
+remote_url=${2%.git}
+case "$remote_url" in
+    https://github.com/lubasampa/Projectors_addon_blender) allowed_remote=true ;;
+    git@github.com:lubasampa/Projectors_addon_blender) allowed_remote=true ;;
+    ssh://git@github.com/lubasampa/Projectors_addon_blender) allowed_remote=true ;;
+    *) allowed_remote=false ;;
+esac
+
+main=refs/heads/main
+while read -r local_ref local_oid remote_ref remote_oid; do
+    if [ "$local_ref" = "$main" ] || [ "$remote_ref" = "$main" ]; then
+        if [ "$allowed_remote" != true ] || [ "$remote_ref" != "$main" ]; then
+            printf '%s\n' 'Push blocked: main may only be published to lubasampa/Projectors_addon_blender:main.' >&2
+            exit 1
+        fi
+    fi
+done
