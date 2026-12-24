@@ -4,6 +4,12 @@ All notable changes to this modified version are documented here.
 
 ## [Unreleased]
 
+### Automatic commit summary - 2026-12-24 - 0528d54
+
+The following changes were merged or pushed to `main`:
+
+- Hide legacy preset UI and prepare 1.0.0 release ([0528d54](https://github.com/lubasampa/Projectors_addon_blender/commit/0528d54dc4191b55d004ae19088be942a617762a))
+- Fix EB-L210SF body orientation and expose body control ([8a03902](https://github.com/lubasampa/Projectors_addon_blender/commit/8a0390298454c41ce56327624c6271ecbe754f2e))
 ## 1.0.0
 
 - Correct the EB-L210SF body orientation without moving the optical origin, and keep body rotation controls in Add or Edit Combination.
